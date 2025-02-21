@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import colors from "@/constants/colors";
 
 const config: Config = {
   darkMode: ["class"],
@@ -17,39 +18,33 @@ const config: Config = {
     },
     extend: {
       colors: {
+        primary: {
+          DEFAULT: colors.light.primary,
+          dark: colors.dark.primary,
+        },
+        accent: {
+          DEFAULT: colors.light.accent,
+          dark: colors.dark.accent,
+        },
+        navy: colors.light.navy,
+        teal: colors.light.teal,
+        success: colors.light.success,
+        warning: colors.light.warning,
+        error: colors.light.error,
+        background: {
+          DEFAULT: colors.light.background.primary,
+          secondary: colors.light.background.secondary,
+          dark: colors.dark.background.primary,
+          "dark-secondary": colors.dark.background.secondary,
+        },
+        text: {
+          DEFAULT: colors.light.text,
+          dark: colors.dark.text,
+        },
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
-        background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
-        primary: {
-          DEFAULT: "hsl(var(--primary))",
-          foreground: "hsl(var(--primary-foreground))",
-        },
-        secondary: {
-          DEFAULT: "hsl(var(--secondary))",
-          foreground: "hsl(var(--secondary-foreground))",
-        },
-        destructive: {
-          DEFAULT: "hsl(var(--destructive))",
-          foreground: "hsl(var(--destructive-foreground))",
-        },
-        muted: {
-          DEFAULT: "hsl(var(--muted))",
-          foreground: "hsl(var(--muted-foreground))",
-        },
-        accent: {
-          DEFAULT: "hsl(var(--accent))",
-          foreground: "hsl(var(--accent-foreground))",
-        },
-        popover: {
-          DEFAULT: "hsl(var(--popover))",
-          foreground: "hsl(var(--popover-foreground))",
-        },
-        card: {
-          DEFAULT: "hsl(var(--card))",
-          foreground: "hsl(var(--card-foreground))",
-        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -65,10 +60,20 @@ const config: Config = {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
+        "fade-in": {
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
+        },
+        "fade-out": {
+          "0%": { opacity: "1" },
+          "100%": { opacity: "0" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
+        "fade-in": "fade-in 0.2s ease-out",
+        "fade-out": "fade-out 0.2s ease-out",
       },
     },
   },
