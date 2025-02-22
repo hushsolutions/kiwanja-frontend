@@ -1,54 +1,21 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-"use client";
-
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, MoreVertical, Briefcase, Clock } from "lucide-react";
+import { MapPin, Clock } from "lucide-react";
 import { StaffDetailsDialog } from "./staff-details-dialog";
-
-// Mock data
-const staffMembers = [
-  {
-    id: "1",
-    name: "Sarah Wilson",
-    email: "sarah.wilson@example.com",
-    phone: "+1234567890",
-    department: "Survey",
-    role: "Field Surveyor",
-    status: "active",
-    location: "Site A",
-    currentProject: "Site Survey Alpha",
-    tasksCompleted: 45,
-    performance: 92,
-    avatar: "SW",
-  },
-  {
-    id: "2",
-    name: "Mike Johnson",
-    email: "mike.johnson@example.com",
-    phone: "+1234567891",
-    department: "Engineering",
-    role: "Field Engineer",
-    status: "active",
-    location: "Site B",
-    currentProject: "Location Mapping Beta",
-    tasksCompleted: 38,
-    performance: 88,
-    avatar: "MJ",
-  },
-  // Add more mock staff members...
-];
+import { mockStaff } from "@/data/mock-staff";
+import { useFilteredStaff } from "@/hooks/use-filtered-staff";
 
 export function StaffGrid() {
   const [selectedStaff, setSelectedStaff] = useState<any>(null);
+  const filteredStaff = useFilteredStaff(mockStaff);
 
   const getStatusColor = (status: string) => {
     const colors = {
       active: "bg-green-500/10 text-green-500",
-      on_leave: "bg-yellow-500/10 text-yellow-500",
       inactive: "bg-red-500/10 text-red-500",
+      on_leave: "bg-yellow-500/10 text-yellow-500",
     };
     return (
       colors[status as keyof typeof colors] || "bg-gray-500/10 text-gray-500"
@@ -58,7 +25,7 @@ export function StaffGrid() {
   return (
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {staffMembers.map((staff) => (
+        {filteredStaff.map((staff) => (
           <Card
             key={staff.id}
             className="hover:shadow-lg transition-shadow cursor-pointer"
@@ -66,34 +33,37 @@ export function StaffGrid() {
           >
             <div className="p-6">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-3">
                   <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-lg font-semibold">
-                    {staff.avatar}
+                    {staff.role.charAt(0)}
                   </div>
                   <div>
-                    <h3 className="font-medium">{staff.name}</h3>
+                    <h3 className="font-medium">{staff.role}</h3>
                     <p className="text-sm text-muted-foreground">
-                      {staff.role}
+                      {staff.currentTask || "No active task"}
                     </p>
                   </div>
                 </div>
-                <Button variant="ghost" size="icon">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
               </div>
 
               <div className="mt-4 space-y-3">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Briefcase className="h-4 w-4" />
-                  <span>{staff.department}</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <MapPin className="h-4 w-4" />
-                  <span>{staff.location}</span>
-                </div>
+                {staff.location && (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <MapPin className="h-4 w-4" />
+                    <span>
+                      {staff.location.latitude.toFixed(4)},{" "}
+                      {staff.location.longitude.toFixed(4)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Clock className="h-4 w-4" />
-                  <span>Last active: 2 hours ago</span>
+                  <span>
+                    Last active:{" "}
+                    {staff.location
+                      ? new Date(staff.location.lastUpdate).toLocaleString()
+                      : new Date(staff.updatedAt).toLocaleString()}
+                  </span>
                 </div>
               </div>
 
@@ -104,21 +74,31 @@ export function StaffGrid() {
                 >
                   {staff.status.replace("_", " ")}
                 </Badge>
-                <div className="text-sm">
-                  <span className="text-muted-foreground">Performance: </span>
-                  <span className="font-medium">{staff.performance}%</span>
-                </div>
+                {staff.status === "active" && staff.currentTask && (
+                  <Badge variant="default" className="bg-primary">
+                    On Task
+                  </Badge>
+                )}
               </div>
             </div>
           </Card>
         ))}
+
+        {filteredStaff.length === 0 && (
+          <div className="col-span-full flex flex-col items-center justify-center py-12 text-center">
+            <p className="text-lg font-medium">No staff members found</p>
+            <p className="text-sm text-muted-foreground">
+              Try adjusting your filters or search term
+            </p>
+          </div>
+        )}
       </div>
 
       {selectedStaff && (
         <StaffDetailsDialog
           staff={selectedStaff}
           open={!!selectedStaff}
-          onOpenChange={(open: any) => !open && setSelectedStaff(null)}
+          onOpenChange={(open) => !open && setSelectedStaff(null)}
         />
       )}
     </>
