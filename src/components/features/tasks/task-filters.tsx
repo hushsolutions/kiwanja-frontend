@@ -1,9 +1,19 @@
-// src/components/features/tasks/task-filters.tsx
-"use client";
-
-import { useCallback, useState } from "react";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import {
+  setTaskSearch,
+  setTaskStatus,
+  setTaskPriority,
+  setTaskAssignee,
+  setTaskProject,
+} from "@/redux/slices/taskFiltersSlice";
+import {
+  selectTaskSearch,
+  selectTaskStatus,
+  selectTaskPriority,
+  selectTaskProject,
+  selectTaskAssignee,
+} from "@/redux/selectors/filtersSelectors";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -11,184 +21,106 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Search } from "lucide-react";
+import { mockProjects } from "@/data/mock-projects";
 
-interface TaskFiltersProps {
-  onFiltersChange: (filters: TaskFilters) => void;
-}
+const staffMembers = [
+  { id: "1", name: "Sarah Wilson" },
+  { id: "2", name: "Mike Johnson" },
+  { id: "3", name: "Emma Davis" },
+  { id: "4", name: "John Smith" },
+  { id: "5", name: "Lisa Brown" },
+];
 
-export interface TaskFilters {
-  search: string;
-  project: string;
-  assignee: string;
-  priority: string;
-  status: string;
-  dueDate: string;
-}
+export function TaskFilters() {
+  const dispatch = useAppDispatch();
 
-const initialFilters: TaskFilters = {
-  search: "",
-  project: "all",
-  assignee: "all",
-  priority: "all",
-  status: "all",
-  dueDate: "all",
-};
-
-export function TaskFilters({ onFiltersChange }: TaskFiltersProps) {
-  const [filters, setFilters] = useState<TaskFilters>(initialFilters);
-  const [isAdvancedFiltersOpen, setIsAdvancedFiltersOpen] = useState(false);
-
-  const handleFilterChange = useCallback(
-    (key: keyof TaskFilters, value: string) => {
-      const newFilters = { ...filters, [key]: value };
-      setFilters(newFilters);
-      onFiltersChange(newFilters);
-    },
-    [filters, onFiltersChange],
-  );
-
-  const handleReset = useCallback(() => {
-    setFilters(initialFilters);
-    onFiltersChange(initialFilters);
-  }, [onFiltersChange]);
+  const searchQuery = useAppSelector(selectTaskSearch);
+  const status = useAppSelector(selectTaskStatus);
+  const priority = useAppSelector(selectTaskPriority);
+  const project = useAppSelector(selectTaskProject);
+  const assignee = useAppSelector(selectTaskAssignee);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search tasks..."
-            className="pl-9"
-            value={filters.search}
-            onChange={(e) => handleFilterChange("search", e.target.value)}
-          />
-        </div>
-        <div className="flex gap-2">
-          <Select
-            value={filters.project}
-            onValueChange={(value) => handleFilterChange("project", value)}
-          >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Filter by project" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Projects</SelectItem>
-              <SelectItem value="site-survey">Site Survey Alpha</SelectItem>
-              <SelectItem value="location-mapping">
-                Location Mapping Beta
+    <div className="flex flex-col sm:flex-row gap-4">
+      <div className="relative flex-1">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Search tasks..."
+          value={searchQuery}
+          onChange={(e) => dispatch(setTaskSearch(e.target.value))}
+          className="pl-9"
+        />
+      </div>
+      <div className="flex gap-2">
+        <Select
+          value={status}
+          onValueChange={(
+            value: "all" | "completed" | "pending" | "in_progress" | "blocked",
+          ) => dispatch(setTaskStatus(value))}
+        >
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Status</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="in_progress">In Progress</SelectItem>
+            <SelectItem value="completed">Completed</SelectItem>
+            <SelectItem value="blocked">Blocked</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={priority}
+          onValueChange={(value: "all" | "high" | "medium" | "low") =>
+            dispatch(setTaskPriority(value))
+          }
+        >
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Priority" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Priorities</SelectItem>
+            <SelectItem value="high">High</SelectItem>
+            <SelectItem value="medium">Medium</SelectItem>
+            <SelectItem value="low">Low</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={project}
+          onValueChange={(value) => dispatch(setTaskProject(value))}
+        >
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Project" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Projects</SelectItem>
+            {mockProjects.map((project) => (
+              <SelectItem key={project.id} value={project.id}>
+                {project.name}
               </SelectItem>
-            </SelectContent>
-          </Select>
-          <Select
-            value={filters.assignee}
-            onValueChange={(value) => handleFilterChange("assignee", value)}
-          >
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Filter by assignee" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Members</SelectItem>
-              <SelectItem value="sarah">Sarah Wilson</SelectItem>
-              <SelectItem value="mike">Mike Johnson</SelectItem>
-            </SelectContent>
-          </Select>
-          <Sheet
-            open={isAdvancedFiltersOpen}
-            onOpenChange={setIsAdvancedFiltersOpen}
-          >
-            <SheetTrigger asChild>
-              <Button variant="outline" size="icon">
-                <SlidersHorizontal className="h-4 w-4" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent>
-              <SheetHeader>
-                <SheetTitle>Advanced Filters</SheetTitle>
-              </SheetHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Priority</label>
-                  <Select
-                    value={filters.priority}
-                    onValueChange={(value) =>
-                      handleFilterChange("priority", value)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select priority" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Priorities</SelectItem>
-                      <SelectItem value="high">High</SelectItem>
-                      <SelectItem value="medium">Medium</SelectItem>
-                      <SelectItem value="low">Low</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+            ))}
+          </SelectContent>
+        </Select>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Status</label>
-                  <Select
-                    value={filters.status}
-                    onValueChange={(value) =>
-                      handleFilterChange("status", value)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select status" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Statuses</SelectItem>
-                      <SelectItem value="pending">Pending</SelectItem>
-                      <SelectItem value="in_progress">In Progress</SelectItem>
-                      <SelectItem value="completed">Completed</SelectItem>
-                      <SelectItem value="blocked">Blocked</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Due Date</label>
-                  <Select
-                    value={filters.dueDate}
-                    onValueChange={(value) =>
-                      handleFilterChange("dueDate", value)
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select due date" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Dates</SelectItem>
-                      <SelectItem value="today">Due Today</SelectItem>
-                      <SelectItem value="week">Due This Week</SelectItem>
-                      <SelectItem value="month">Due This Month</SelectItem>
-                      <SelectItem value="overdue">Overdue</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-4">
-                  <Button variant="outline" onClick={handleReset}>
-                    Reset Filters
-                  </Button>
-                  <Button onClick={() => setIsAdvancedFiltersOpen(false)}>
-                    Apply Filters
-                  </Button>
-                </div>
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
+        <Select
+          value={assignee}
+          onValueChange={(value) => dispatch(setTaskAssignee(value))}
+        >
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Assignee" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Staff</SelectItem>
+            {staffMembers.map((staff) => (
+              <SelectItem key={staff.id} value={staff.id}>
+                {staff.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
     </div>
   );
