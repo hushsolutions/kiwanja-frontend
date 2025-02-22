@@ -17,9 +17,9 @@ export function middleware(request: NextRequest) {
   }
 
   // Redirect unauthenticated users trying to access protected pages
-  if (!isPublicPath && !token) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
+  // if (!isPublicPath && !token) {
+  //   return NextResponse.redirect(new URL("/login", request.url));
+  // }
 
   return NextResponse.next();
 }
