@@ -1,19 +1,11 @@
-// src/app/(dashboard)/projects/page.tsx
 "use client";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Plus, Search, SlidersHorizontal } from "lucide-react";
-import { ProjectList } from "@/components/features/projects/project-list";
+import { Plus } from "lucide-react";
 import { ProjectGrid } from "@/components/features/projects/project-grid";
+import { ProjectList } from "@/components/features/projects/project-list";
+import { ProjectFilters } from "@/components/features/projects/project-filters";
 import { CreateProjectDialog } from "@/components/features/projects/create-project-dialog";
 
 export default function ProjectsPage() {
@@ -37,38 +29,7 @@ export default function ProjectsPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input placeholder="Search projects..." className="pl-9" />
-        </div>
-        <div className="flex gap-2">
-          <Select defaultValue="all">
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Status</SelectItem>
-              <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="on_hold">On Hold</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select defaultValue="recent">
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="Sort by" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="recent">Most Recent</SelectItem>
-              <SelectItem value="name">Name</SelectItem>
-              <SelectItem value="deadline">Deadline</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button variant="outline" size="icon">
-            <SlidersHorizontal className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ProjectFilters />
 
       {/* View Toggle */}
       <div className="flex justify-end gap-2">

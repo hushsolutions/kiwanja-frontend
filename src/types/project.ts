@@ -1,4 +1,7 @@
+import { ReactNode } from "react";
+
 export interface Project {
+  teamSize: ReactNode;
   id: string;
   name: string;
   description?: string;
