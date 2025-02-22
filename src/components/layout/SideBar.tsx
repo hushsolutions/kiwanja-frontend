@@ -25,32 +25,32 @@ const navigation = [
   },
   {
     name: "Projects",
-    href: "/dashboard/projects",
+    href: "/projects",
     icon: <Library className="h-5 w-5" />,
   },
   {
     name: "Staff",
-    href: "/dashboard/staff",
+    href: "/staff",
     icon: <Users className="h-5 w-5" />,
   },
   {
     name: "Tasks",
-    href: "/dashboard/tasks",
+    href: "/tasks",
     icon: <CheckSquare className="h-5 w-5" />,
   },
   {
     name: "Locations",
-    href: "/dashboard/locations",
+    href: "/locations",
     icon: <Map className="h-5 w-5" />,
   },
   {
     name: "Reports",
-    href: "/dashboard/reports",
+    href: "/reports",
     icon: <BarChart3 className="h-5 w-5" />,
   },
   {
     name: "Settings",
-    href: "/dashboard/settings",
+    href: "/settings",
     icon: <Settings className="h-5 w-5" />,
   },
 ];
