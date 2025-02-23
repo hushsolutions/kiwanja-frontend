@@ -1,6 +1,3 @@
-// src/components/features/tasks/create-task-dialog.tsx
-"use client";
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,22 +17,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 
 interface CreateTaskDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  projectId?: string;
 }
 
 export function CreateTaskDialog({
   open,
   onOpenChange,
+  projectId,
 }: CreateTaskDialogProps) {
   const [loading, setLoading] = useState(false);
+  const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Add task creation logic here
     await new Promise((resolve) => setTimeout(resolve, 1000));
     setLoading(false);
     onOpenChange(false);
@@ -43,22 +43,22 @@ export function CreateTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Task</DialogTitle>
           <DialogDescription>
             Add a new task and assign it to team members.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
-          <div className="grid gap-4">
+        <form onSubmit={handleSubmit} className="space-y-6 py-4">
+          <div className="grid gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Task Title</label>
+              <Label>Task Title</Label>
               <Input required placeholder="Enter task title" />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Description</label>
+              <Label>Description</Label>
               <Textarea
                 placeholder="Enter task description"
                 className="min-h-[100px]"
@@ -67,7 +67,7 @@ export function CreateTaskDialog({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Priority</label>
+                <Label>Priority</Label>
                 <Select>
                   <SelectTrigger>
                     <SelectValue placeholder="Select priority" />
@@ -81,7 +81,7 @@ export function CreateTaskDialog({
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Status</label>
+                <Label>Status</Label>
                 <Select>
                   <SelectTrigger>
                     <SelectValue placeholder="Select status" />
@@ -96,11 +96,28 @@ export function CreateTaskDialog({
               </div>
             </div>
 
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Start Date</Label>
+                <Input type="date" required />
+              </div>
+              <div className="space-y-2">
+                <Label>Due Date</Label>
+                <Input type="date" required />
+              </div>
+            </div>
+
             <div className="space-y-2">
-              <label className="text-sm font-medium">Assignee</label>
-              <Select>
+              <Label>Assign Members</Label>
+              <Select
+                onValueChange={(value) => {
+                  if (!selectedMembers.includes(value)) {
+                    setSelectedMembers([...selectedMembers, value]);
+                  }
+                }}
+              >
                 <SelectTrigger>
-                  <SelectValue placeholder="Assign to team member" />
+                  <SelectValue placeholder="Select members" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="1">Sarah Wilson</SelectItem>
@@ -108,32 +125,48 @@ export function CreateTaskDialog({
                   <SelectItem value="3">Emma Davis</SelectItem>
                 </SelectContent>
               </Select>
+
+              {/* Selected Members */}
+              <div className="mt-2 space-y-2">
+                {selectedMembers.map((memberId) => (
+                  <div
+                    key={memberId}
+                    className="flex items-center justify-between py-2 px-3 bg-accent rounded-lg"
+                  >
+                    <span>Member {memberId}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-destructive hover:text-destructive"
+                      onClick={() => {
+                        setSelectedMembers(
+                          selectedMembers.filter((id) => id !== memberId),
+                        );
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            {!projectId && (
               <div className="space-y-2">
-                <label className="text-sm font-medium">Start Date</label>
-                <Input type="date" required />
+                <Label>Project</Label>
+                <Select>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select project" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1">Site Survey Alpha</SelectItem>
+                    <SelectItem value="2">Location Mapping Beta</SelectItem>
+                    <SelectItem value="3">Quality Assessment</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium">Due Date</label>
-                <Input type="date" required />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium">Related Project</label>
-              <Select>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select project" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="1">Site Survey Alpha</SelectItem>
-                  <SelectItem value="2">Location Mapping Beta</SelectItem>
-                  <SelectItem value="3">Staff Training</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            )}
           </div>
 
           <DialogFooter>

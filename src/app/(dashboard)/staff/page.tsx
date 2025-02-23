@@ -5,19 +5,27 @@ import { Button } from "@/components/ui/button";
 import { StaffGrid } from "@/components/features/staff/staff-grid";
 import { StaffList } from "@/components/features/staff/staff-list";
 import { StaffFilters } from "@/components/features/staff/staff-filters";
-import { Grid, List } from "lucide-react";
+import { AddStaffDialog } from "@/components/features/staff/add-staff-dialog";
+import { Grid, List, UserPlus } from "lucide-react";
 
 export default function StaffPage() {
   const [view, setView] = useState<"grid" | "list">("grid");
+  const [addDialogOpen, setAddDialogOpen] = useState(false);
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold">Staff Management</h1>
-        <p className="text-muted-foreground">
-          Manage and monitor field staff performance
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold">Staff Management</h1>
+          <p className="text-muted-foreground">
+            Manage and monitor field staff
+          </p>
+        </div>
+        <Button onClick={() => setAddDialogOpen(true)}>
+          <UserPlus className="h-4 w-4 mr-2" />
+          Add Staff
+        </Button>
       </div>
 
       {/* Filters */}
@@ -45,6 +53,9 @@ export default function StaffPage() {
 
       {/* Staff View */}
       {view === "grid" ? <StaffGrid /> : <StaffList />}
+
+      {/* Add Staff Dialog */}
+      <AddStaffDialog open={addDialogOpen} onOpenChange={setAddDialogOpen} />
     </div>
   );
 }

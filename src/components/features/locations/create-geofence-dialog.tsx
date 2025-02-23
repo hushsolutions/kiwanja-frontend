@@ -17,22 +17,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { MapPin } from "lucide-react";
+import { Label } from "@/components/ui/label";
 
 interface CreateGeofenceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  selectedLocation?: { lat: number; lng: number };
 }
 
 export function CreateGeofenceDialog({
   open,
   onOpenChange,
+  selectedLocation,
 }: CreateGeofenceDialogProps) {
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Add geofence creation logic here
     await new Promise((resolve) => setTimeout(resolve, 1000));
     setLoading(false);
     onOpenChange(false);
@@ -40,27 +42,27 @@ export function CreateGeofenceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Geofence</DialogTitle>
           <DialogDescription>
             Define a new geofence area for your project site.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-4 z-(411)">
-          <div className="grid gap-4">
+        <form onSubmit={handleSubmit} className="space-y-6 py-4">
+          <div className="grid gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Geofence Name</label>
+              <Label>Geofence Name</Label>
               <Input required placeholder="Enter geofence name" />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Description</label>
+              <Label>Description</Label>
               <Input placeholder="Enter description" />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Project</label>
+              <Label>Project</Label>
               <Select>
                 <SelectTrigger>
                   <SelectValue placeholder="Select project" />
@@ -75,11 +77,11 @@ export function CreateGeofenceDialog({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Radius (meters)</label>
+                <Label>Radius (meters)</Label>
                 <Input type="number" placeholder="Enter radius" min="50" />
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Type</label>
+                <Label>Type</Label>
                 <Select>
                   <SelectTrigger>
                     <SelectValue placeholder="Select type" />
@@ -94,19 +96,32 @@ export function CreateGeofenceDialog({
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">
-                Current Center Point
-              </label>
-              <div className="flex items-center gap-2 p-3 bg-accent rounded-lg">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm">
-                  Click on the map to set location
-                </span>
-              </div>
+              <Label>Center Point</Label>
+              {selectedLocation ? (
+                <div className="flex flex-col gap-2">
+                  <div className="p-3 bg-primary/10 rounded-lg flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-primary" />
+                    <span>
+                      {selectedLocation.lat.toFixed(6)},{" "}
+                      {selectedLocation.lng.toFixed(6)}
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    Click a different location on the map to update
+                  </p>
+                </div>
+              ) : (
+                <div className="p-4 border-2 border-dashed rounded-lg text-center">
+                  <MapPin className="h-6 w-6 mx-auto mb-2 text-muted-foreground" />
+                  <p className="text-sm text-muted-foreground">
+                    Click on the map to set the center point
+                  </p>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Alert Settings</label>
+              <Label>Alert Settings</Label>
               <Select>
                 <SelectTrigger>
                   <SelectValue placeholder="Select alert type" />

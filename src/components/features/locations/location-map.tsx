@@ -1,17 +1,24 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useEffect, useState } from "react";
-import { MapContainer, TileLayer, Circle, Marker, Popup } from "react-leaflet";
+import {
+  MapContainer,
+  TileLayer,
+  Circle,
+  Marker,
+  Popup,
+  useMapEvents,
+} from "react-leaflet";
 import L from "leaflet";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { MapPin, Clock, User } from "lucide-react";
+import { User, Clock } from "lucide-react";
 
-// Mock data - replace with real data
+// Nairobi area mock data
 const mockStaffLocations = [
   {
     id: "1",
     name: "Sarah Wilson",
     task: "Site Survey",
-    position: [51.505, -0.09],
+    position: [-1.2921, 36.8219], // Near CBD
     status: "active",
     lastUpdate: "2 mins ago",
   },
@@ -19,7 +26,7 @@ const mockStaffLocations = [
     id: "2",
     name: "Mike Johnson",
     task: "Equipment Setup",
-    position: [51.51, -0.1],
+    position: [-1.3182, 36.8172], // Near Kilimani
     status: "active",
     lastUpdate: "5 mins ago",
   },
@@ -28,15 +35,15 @@ const mockStaffLocations = [
 const mockGeofences = [
   {
     id: "1",
-    name: "Site A",
-    center: [51.505, -0.09],
+    name: "CBD Site",
+    center: [-1.2921, 36.8219],
     radius: 500, // meters
     color: "#2563eb",
   },
   {
     id: "2",
-    name: "Site B",
-    center: [51.51, -0.1],
+    name: "Kilimani Zone",
+    center: [-1.3182, 36.8172],
     radius: 300, // meters
     color: "#16a34a",
   },
@@ -44,25 +51,42 @@ const mockGeofences = [
 
 interface LocationMapProps {
   projectId?: string;
+  onLocationSelect?: (location: { lat: number; lng: number }) => void;
+  isSelectingLocation?: boolean;
 }
 
-export function LocationMap({ projectId }: LocationMapProps) {
+function MapClickHandler({
+  onLocationSelect,
+}: {
+  onLocationSelect: (location: { lat: number; lng: number }) => void;
+}) {
+  useMapEvents({
+    click: (e) => {
+      onLocationSelect({ lat: e.latlng.lat, lng: e.latlng.lng });
+    },
+  });
+  return null;
+}
+
+export function LocationMap({
+  projectId,
+  onLocationSelect,
+  isSelectingLocation,
+}: LocationMapProps) {
   const [map, setMap] = useState<L.Map | null>(null);
   const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
 
   useEffect(() => {
-    if (map && mockStaffLocations.length > 0) {
-      const bounds = L.latLngBounds(
-        mockStaffLocations.map((staff) => staff.position),
-      );
-      map.fitBounds(bounds, { padding: [50, 50] });
+    if (map) {
+      // Center on Nairobi CBD
+      map.setView([-1.2921, 36.8219], 13);
     }
   }, [map]);
 
   return (
     <div className="relative h-[calc(100vh-12rem)] rounded-lg overflow-hidden border">
       {/* Staff List Sidebar */}
-      <div className="absolute top-4 left-4 z-[410] w-64 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 rounded-lg border shadow-lg">
+      <div className="absolute top-4 left-4 z-[1000] w-64 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 rounded-lg border shadow-lg">
         <div className="p-4">
           <h3 className="font-semibold mb-2">Staff in Field</h3>
           <div className="space-y-2">
@@ -100,9 +124,20 @@ export function LocationMap({ projectId }: LocationMapProps) {
         </div>
       </div>
 
+      {isSelectingLocation && (
+        <div className="absolute top-4 right-4 z-[1000] bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-4 rounded-lg border shadow-lg">
+          <p className="text-sm font-medium mb-2">
+            Click on the map to select location
+          </p>
+          <p className="text-xs text-muted-foreground">
+            Click anywhere on the map to set the geofence center point
+          </p>
+        </div>
+      )}
+
       {/* Map */}
       <MapContainer
-        center={[51.505, -0.09]}
+        center={[-1.2921, 36.8219]} // Nairobi CBD
         zoom={13}
         className="h-full w-full"
         whenCreated={setMap}
@@ -110,8 +145,11 @@ export function LocationMap({ projectId }: LocationMapProps) {
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          className="dark:invert" // Invert colors in dark mode
         />
+
+        {onLocationSelect && (
+          <MapClickHandler onLocationSelect={onLocationSelect} />
+        )}
 
         {/* Geofences */}
         {mockGeofences.map((geofence) => (

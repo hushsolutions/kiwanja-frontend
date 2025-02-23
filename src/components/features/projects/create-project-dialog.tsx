@@ -1,6 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-"use client";
-
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Calendar } from "lucide-react";
+import { Label } from "@/components/ui/label";
 
 interface CreateProjectDialogProps {
   open: boolean;
@@ -31,39 +29,34 @@ export function CreateProjectDialog({
   open,
   onOpenChange,
 }: CreateProjectDialogProps) {
-  const [startDate, setStartDate] = useState<Date>();
-  const [endDate, setEndDate] = useState<Date>();
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-
-    // Add project creation logic here
-    await new Promise((resolve) => setTimeout(resolve, 1000)); // Simulating API call
-
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     setLoading(false);
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Project</DialogTitle>
           <DialogDescription>
             Add a new project and assign team members.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
-          <div className="grid gap-4">
+        <form onSubmit={handleSubmit} className="space-y-6 py-4">
+          <div className="grid gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-medium">Project Name</label>
+              <Label>Project Name</Label>
               <Input required placeholder="Enter project name" />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Description</label>
+              <Label>Description</Label>
               <Textarea
                 placeholder="Enter project description"
                 className="min-h-[100px]"
@@ -72,7 +65,7 @@ export function CreateProjectDialog({
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Priority</label>
+                <Label>Priority</Label>
                 <Select>
                   <SelectTrigger>
                     <SelectValue placeholder="Select priority" />
@@ -86,7 +79,7 @@ export function CreateProjectDialog({
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">Status</label>
+                <Label>Status</Label>
                 <Select>
                   <SelectTrigger>
                     <SelectValue placeholder="Select status" />
@@ -101,40 +94,30 @@ export function CreateProjectDialog({
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Location</label>
+              <Label>Location</Label>
               <Input placeholder="Enter project location" />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Start Date</label>
+                <Label>Start Date</Label>
                 <div className="relative">
-                  <Input
-                    type="date"
-                    required
-                    className="w-full"
-                    onChange={(e) => setStartDate(new Date(e.target.value))}
-                  />
+                  <Input type="date" required className="w-full" />
                   <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium">End Date</label>
+                <Label>End Date</Label>
                 <div className="relative">
-                  <Input
-                    type="date"
-                    required
-                    className="w-full"
-                    onChange={(e) => setEndDate(new Date(e.target.value))}
-                  />
+                  <Input type="date" required className="w-full" />
                   <Calendar className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 </div>
               </div>
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium">Team Members</label>
+              <Label>Team Members</Label>
               <Select>
                 <SelectTrigger>
                   <SelectValue placeholder="Assign team members" />
