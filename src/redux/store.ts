@@ -1,6 +1,7 @@
 import { configureStore } from "@reduxjs/toolkit";
 import { apiMiddleware } from "./middleware/api";
 import authReducer from "./slices/authSlice";
+import projectsReducer from "./slices/projectsSlice";
 import projectFiltersReducer from "./slices/projectFiltersSlice";
 import taskFiltersReducer from "./slices/taskFiltersSlice";
 import staffFiltersReducer from "./slices/staffFiltersSlice";
@@ -9,6 +10,7 @@ import locationFiltersReducer from "./slices/locationFiltersSlice";
 export const store = configureStore({
   reducer: {
     auth: authReducer,
+    projects: projectsReducer,
     projectFilters: projectFiltersReducer,
     taskFilters: taskFiltersReducer,
     staffFilters: staffFiltersReducer,

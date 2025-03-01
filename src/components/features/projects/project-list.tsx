@@ -1,16 +1,66 @@
+import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Clock, Users, BarChart3 } from "lucide-react";
+import { Clock, Users, BarChart3, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { mockProjects } from "@/data/mock-projects";
-import { useFilteredProjects } from "@/hooks/use-filtered-projects";
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import { fetchProjects } from "@/redux/thunks/projectThunks";
+import { selectAllProjects, selectProjectsLoading, selectProjectsError } from "@/redux/selectors/projectSelectors";
+import { selectProjectFilters } from "@/redux/selectors/filtersSelectors";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function ProjectList() {
-  const filteredProjects = useFilteredProjects(mockProjects);
+  const dispatch = useAppDispatch();
+  const projects = useAppSelector(selectAllProjects);
+  const loading = useAppSelector(selectProjectsLoading);
+  const error = useAppSelector(selectProjectsError);
+  const filters = useAppSelector(selectProjectFilters);
+
+  useEffect(() => {
+    // Convert Redux filter format to API filter format
+    const apiFilters = {
+      status: filters.status !== 'all' ? filters.status : undefined,
+      priority: filters.priority !== 'all' ? filters.priority : undefined,
+      search: filters.search || undefined,
+      sort_by: filters.sortBy === 'name' ? 'name' : 
+               filters.sortBy === 'deadline' ? 'end_date' : 'created_at'
+    };
+    
+    dispatch(fetchProjects(apiFilters));
+  }, [dispatch, filters]);
+
+  if (loading && projects.length === 0) {
+    return (
+      <div className="flex justify-center items-center h-40">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error && projects.length === 0) {
+    return (
+      <Alert variant="destructive" className="mb-6">
+        <AlertDescription>
+          {error} - Please try again later or contact support.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (projects.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <p className="text-lg font-medium">No projects found</p>
+        <p className="text-sm text-muted-foreground">
+          Try adjusting your filters or create a new project
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
-      {filteredProjects.map((project) => (
+      {projects?.map((project) => (
         <Link href={`/projects/${project.id}`} key={project.id}>
           <Card key={project.id} className="hover:shadow-lg transition-shadow">
             <div className="p-6">
@@ -57,7 +107,7 @@ export function ProjectList() {
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">
-                    {project.members.length} members
+                    {project.members?.length || 0} members
                   </span>
                 </div>
                 <span className="text-sm bg-primary/10 text-primary px-2 py-1 rounded capitalize">
@@ -81,15 +131,6 @@ export function ProjectList() {
           </Card>
         </Link>
       ))}
-
-      {filteredProjects.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-12 text-center">
-          <p className="text-lg font-medium">No projects found</p>
-          <p className="text-sm text-muted-foreground">
-            Try adjusting your filters or search term
-          </p>
-        </div>
-      )}
     </div>
   );
 }

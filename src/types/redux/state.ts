@@ -2,6 +2,18 @@ import { User } from "@/types/auth";
 import { Project } from "@/types/project";
 import { Staff } from "@/types/staff";
 import { Task } from "@/types/task";
+import { ProjectFilters, StaffFilters, TaskFilters } from "../filters";
+import { LocationFilters } from "../filters";
+
+export interface RootState {
+  auth: AuthState;
+  projects: ProjectState;
+  projectFilters: ProjectFilters;
+  taskFilters: TaskFilters;
+  staffFilters: StaffFilters;
+  locationFilters: LocationFilters;
+}
+
 
 export interface AuthState {
   user: User | null;

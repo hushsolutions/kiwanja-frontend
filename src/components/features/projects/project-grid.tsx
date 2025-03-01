@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import {
   Clock,
@@ -5,43 +6,14 @@ import {
   CheckCircle2,
   AlertCircle,
   PauseCircle,
+  Loader2,
 } from "lucide-react";
 import Link from "next/link";
-import { useFilteredProjects } from "@/hooks/use-filtered-projects";
-
-// Mock data - replace with API call later
-const projectsData = [
-  {
-    id: "1",
-    name: "Site Survey Alpha",
-    description: "Conducting comprehensive site survey for new development",
-    status: "active",
-    progress: 75,
-    startDate: "2024-02-01",
-    endDate: "2024-03-15",
-    location: "North Zone, Site B",
-    teamSize: 8,
-    priority: "high",
-    createdAt: "2024-02-01T08:00:00Z",
-    updatedAt: "2024-02-20T10:30:00Z",
-    members: ["1", "2", "3"],
-  },
-  {
-    id: "2",
-    name: "Location Mapping Beta",
-    description: "Implementing GPS tracking system for field staff",
-    status: "on_hold",
-    progress: 45,
-    startDate: "2024-02-15",
-    endDate: "2024-03-20",
-    location: "South Zone, Site C",
-    teamSize: 5,
-    priority: "medium",
-    createdAt: "2024-02-15T09:00:00Z",
-    updatedAt: "2024-02-19T14:20:00Z",
-    members: ["4", "5"],
-  },
-];
+import { useAppDispatch, useAppSelector } from "@/redux/hooks";
+import { fetchProjects } from "@/redux/thunks/projectThunks";
+import { selectAllProjects, selectProjectsLoading, selectProjectsError } from "@/redux/selectors/projectSelectors";
+import { selectProjectFilters } from "@/redux/selectors/filtersSelectors";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 const statusIcons = {
   active: <CheckCircle2 className="h-4 w-4 text-green-500" />,
@@ -51,11 +23,57 @@ const statusIcons = {
 };
 
 export function ProjectGrid() {
-  const filteredProjects = useFilteredProjects(projectsData);
+  const dispatch = useAppDispatch();
+  const projects = useAppSelector(selectAllProjects);
+  const loading = useAppSelector(selectProjectsLoading);
+  const error = useAppSelector(selectProjectsError);
+  const filters = useAppSelector(selectProjectFilters);
+
+  useEffect(() => {
+    // Convert Redux filter format to API filter format
+    const apiFilters = {
+      status: filters.status !== 'all' ? filters.status : undefined,
+      priority: filters.priority !== 'all' ? filters.priority : undefined,
+      search: filters.search || undefined,
+      sort_by: filters.sortBy === 'name' ? 'name' : 
+               filters.sortBy === 'deadline' ? 'end_date' : 'created_at'
+    };
+    
+    dispatch(fetchProjects(apiFilters));
+  }, [dispatch, filters]);
+
+  if (loading && projects.length === 0) {
+    return (
+      <div className="flex justify-center items-center h-40">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error && projects.length === 0) {
+    return (
+      <Alert variant="destructive" className="mb-6">
+        <AlertDescription>
+          {error} - Please try again later or contact support.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (!Array.isArray(projects) || projects.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <p className="text-lg font-medium">No projects found</p>
+        <p className="text-sm text-muted-foreground">
+          Try adjusting your filters or create a new project
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {filteredProjects.map((project) => (
+      {projects.map((project) => (
         <Link href={`/projects/${project.id}`} key={project.id}>
           <Card className="h-full hover:shadow-lg transition-shadow">
             <div className="p-6 space-y-4">
@@ -85,17 +103,17 @@ export function ProjectGrid() {
               <div className="flex items-center justify-between text-sm">
                 <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
-                  <span>{new Date(project.endDate).toLocaleDateString()}</span>
+                  <span>{new Date(project.endDate || project.endDate).toLocaleDateString()}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-muted-foreground" />
-                  <span>{project.teamSize}</span>
+                  <span>{project.members?.length || 0}</span>
                 </div>
               </div>
 
               <div className="flex items-center gap-2 pt-2 border-t">
-                {statusIcons[project.status as keyof typeof statusIcons]}
-                <span className="text-sm capitalize">{project.status}</span>
+                {statusIcons[(project.status || "active") as keyof typeof statusIcons]}
+                <span className="text-sm capitalize">{(project.status || "").replace('_', ' ')}</span>
                 <span className="ml-auto text-sm bg-primary/10 text-primary px-2 py-0.5 rounded capitalize">
                   {project.priority}
                 </span>

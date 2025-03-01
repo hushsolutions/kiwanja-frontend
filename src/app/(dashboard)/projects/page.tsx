@@ -3,14 +3,19 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
+import { useAppSelector } from "@/redux/hooks";
+import {  selectProjectsError } from "@/redux/selectors/projectSelectors";
 import { ProjectGrid } from "@/components/features/projects/project-grid";
 import { ProjectList } from "@/components/features/projects/project-list";
 import { ProjectFilters } from "@/components/features/projects/project-filters";
 import { CreateProjectDialog } from "@/components/features/projects/create-project-dialog";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export default function ProjectsPage() {
   const [view, setView] = useState<"list" | "grid">("grid");
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  
+  const error = useAppSelector(selectProjectsError);
 
   return (
     <div className="space-y-6">
@@ -27,6 +32,13 @@ export default function ProjectsPage() {
           New Project
         </Button>
       </div>
+
+      {/* Error message */}
+      {error && (
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      )}
 
       {/* Filters */}
       <ProjectFilters />
