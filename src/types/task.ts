@@ -10,3 +10,26 @@ export interface Task {
   createdAt: string;
   updatedAt: string;
 }
+export interface TaskCreateData {
+  title: string;
+  description?: string;
+  status: "pending" | "in_progress" | "completed" | "blocked";
+  priority: "high" | "medium" | "low";
+  due_date: string;
+  project_id: string;
+  assigned_to?: string[];
+}
+
+export interface TaskUpdateData extends Partial<TaskCreateData> {
+  id: string;
+}
+
+export interface TaskFiltersParams {
+  status?: string;
+  priority?: string;
+  search?: string;
+  project_id?: string;
+  assigned_to?: string;
+  page?: number;
+  limit?: number;
+}
