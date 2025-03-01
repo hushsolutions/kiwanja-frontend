@@ -10,12 +10,12 @@ import { StaffActivity } from "@/components/dashboard/staff-activity";
 
 export default function DashboardPage() {
   const { user } = useAuth();
-
+  console.log("User:", user);
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">
-          Welcome back, {user?.fullName?.split(" ")[0]}
+          Welcome back, {user?.full_name?.split(" ")[0]}
         </h1>
         <p className="text-muted-foreground">
           Here's what's happening with your projects today.

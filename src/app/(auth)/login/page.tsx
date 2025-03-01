@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -21,6 +22,7 @@ type LoginFormData = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const { login, loading, error } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const {
     register,
@@ -31,7 +33,15 @@ export default function LoginPage() {
   });
 
   const onSubmit = async (data: LoginFormData) => {
-    await login(data);
+    try {
+      console.log("Logging in user:", data);
+      setAuthError(null);
+      await login(data);
+    } catch (err: any) {
+      // Capture any errors that might be thrown during login
+      console.error("Login error:", err);
+      setAuthError(err.message || "Login failed. Please try again.");
+    }
   };
 
   return (
@@ -45,7 +55,11 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form 
+            onSubmit={handleSubmit(onSubmit)} 
+            className="space-y-4"
+            noValidate
+          >
             <div className="space-y-2">
               <Input
                 type="email"
@@ -81,9 +95,10 @@ export default function LoginPage() {
               )}
             </div>
 
-            {error && (
+            {/* Display error from auth hook or local state */}
+            {(error || authError) && (
               <Alert variant="destructive" className="text-sm">
-                {error}
+                {error || authError}
               </Alert>
             )}
 
@@ -99,7 +114,7 @@ export default function LoginPage() {
           <div className="text-center text-sm">
             <span className="text-muted-foreground">
               Don&apos;t have an account?
-            </span>
+            </span>{" "}
             <Link
               href="/register"
               className="text-primary hover:underline font-medium"

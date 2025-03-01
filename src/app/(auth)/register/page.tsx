@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -22,15 +23,15 @@ const registerSchema = z
   .object({
     email: z.string().email("Invalid email address"),
     password: z.string().min(6, "Password must be at least 6 characters"),
-    confirmPassword: z.string(),
-    fullName: z.string().min(2, "Full name is required"),
+    confirm_password: z.string(),
+    full_name: z.string().min(2, "Full name is required"),
     role: z.enum(["project_manager", "field_staff"]),
     department: z.string().optional(),
-    contactInfo: z.string().optional(),
+    contact_info: z.string().optional(),
   })
-  .refine((data) => data.password === data.confirmPassword, {
+  .refine((data) => data.password === data.confirm_password, {
     message: "Passwords don't match",
-    path: ["confirmPassword"],
+    path: ["confirm_password"],
   });
 
 type RegisterFormData = z.infer<typeof registerSchema>;
@@ -38,6 +39,7 @@ type RegisterFormData = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const { register: registerUser, loading, error } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const {
     register,
@@ -52,7 +54,18 @@ export default function RegisterPage() {
   });
 
   const onSubmit = async (data: RegisterFormData) => {
-    await registerUser(data);
+    try {
+      console.log("Registering user:", data);
+      setAuthError(null); // Add local error state like in the login page
+      await registerUser(data);
+    } catch (err: any) {
+      console.error("Registration error:", err);
+      setAuthError(
+        err.response?.data?.detail || 
+        err.message || 
+        "Registration failed. Please try again."
+      );
+    }
   };
 
   return (
@@ -72,12 +85,12 @@ export default function RegisterPage() {
             <div className="space-y-2">
               <Input
                 placeholder="Full Name"
-                {...register("fullName")}
-                className={errors.fullName ? "border-red-500" : ""}
+                {...register("full_name")}
+                className={errors.full_name ? "border-red-500" : ""}
               />
-              {errors.fullName && (
+              {errors.full_name && (
                 <p className="text-sm text-red-500">
-                  {errors.fullName.message}
+                  {errors.full_name.message}
                 </p>
               )}
             </div>
@@ -121,20 +134,20 @@ export default function RegisterPage() {
               <Input
                 type={showPassword ? "text" : "password"}
                 placeholder="Confirm Password"
-                {...register("confirmPassword")}
-                className={errors.confirmPassword ? "border-red-500" : ""}
+                {...register("confirm_password")}
+                className={errors.confirm_password ? "border-red-500" : ""}
               />
-              {errors.confirmPassword && (
+              {errors.confirm_password && (
                 <p className="text-sm text-red-500">
-                  {errors.confirmPassword.message}
+                  {errors.confirm_password.message}
                 </p>
               )}
             </div>
 
             <div className="space-y-2">
               <Select
-                onValueChange={(value: unknown) =>
-                  setValue("role", value as "project_manager" | "field_staff")
+                onValueChange={(value: "project_manager" | "field_staff") =>
+                  setValue("role", value)
                 }
                 defaultValue="field_staff"
               >
@@ -163,13 +176,14 @@ export default function RegisterPage() {
             <div className="space-y-2">
               <Input
                 placeholder="Contact Information (Optional)"
-                {...register("contactInfo")}
+                {...register("contact_info")}
               />
             </div>
 
-            {error && (
+            {/* Display error from auth hook or local state */}
+            {(authError || error) && (
               <Alert variant="destructive" className="text-sm">
-                {error}
+                {authError || error}
               </Alert>
             )}
 

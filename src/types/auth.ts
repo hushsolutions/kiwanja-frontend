@@ -1,13 +1,13 @@
 export interface User {
   id: string;
   email: string;
-  fullName: string;
+  full_name: string;
   role: "admin" | "project_manager" | "field_staff";
   department?: string;
-  contactInfo?: string;
-  lastLogin?: string;
-  createdAt: string;
-  updatedAt: string;
+  contact_info?: string;
+  last_login?: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface LoginCredentials {
@@ -18,8 +18,8 @@ export interface LoginCredentials {
 export interface RegisterData {
   email: string;
   password: string;
-  fullName: string;
+  full_name: string;
   role: "admin" | "project_manager" | "field_staff";
   department?: string;
-  contactInfo?: string;
+  contact_info?: string;
 }

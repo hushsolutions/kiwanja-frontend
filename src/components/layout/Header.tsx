@@ -54,9 +54,9 @@ export default function Header({ sidebarOpen, setSidebarOpen }: HeaderProps) {
               onClick={() => setShowUserMenu(!showUserMenu)}
             >
               <div className="h-8 w-8 rounded-full bg-primary flex items-center justify-center text-primary-foreground">
-                {user?.fullName?.charAt(0) || "U"}
+                {user?.full_name?.charAt(0) || "U"}
               </div>
-              <span className="hidden md:block">{user?.fullName}</span>
+              <span className="hidden md:block">{user?.full_name}</span>
             </Button>
 
             {showUserMenu && (
