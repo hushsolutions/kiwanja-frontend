@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
   setTaskSearch,
@@ -21,25 +22,59 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Search } from "lucide-react";
-import { mockProjects } from "@/data/mock-projects";
+import { fetchProjects } from "@/redux/thunks/projectThunks";
+import { selectAllProjects } from "@/redux/selectors/projectSelectors";
+import { Search, Loader2 } from "lucide-react";
+import api from "@/lib/utils/api";
 
-const staffMembers = [
-  { id: "1", name: "Sarah Wilson" },
-  { id: "2", name: "Mike Johnson" },
-  { id: "3", name: "Emma Davis" },
-  { id: "4", name: "John Smith" },
-  { id: "5", name: "Lisa Brown" },
-];
+interface StaffMember {
+  id: string;
+  user_name: string;
+  user_email?: string;
+  department?: string;
+}
 
 export function TaskFilters() {
   const dispatch = useAppDispatch();
+  const [staffMembers, setStaffMembers] = useState<StaffMember[]>([]);
+  const [staffLoading, setStaffLoading] = useState(false);
 
   const searchQuery = useAppSelector(selectTaskSearch);
   const status = useAppSelector(selectTaskStatus);
   const priority = useAppSelector(selectTaskPriority);
   const project = useAppSelector(selectTaskProject);
   const assignee = useAppSelector(selectTaskAssignee);
+  
+  // Fetch projects from Redux store
+  const projects = useAppSelector(selectAllProjects);
+
+  // Fetch projects on component mount
+  useEffect(() => {
+    dispatch(fetchProjects({}));
+  }, [dispatch]);
+
+  // Fetch staff members
+  useEffect(() => {
+    const fetchStaffMembers = async () => {
+      try {
+        setStaffLoading(true);
+        // Using the staff API endpoint to get all active staff members
+        const response = await api.get("/api/v1/staff", { 
+          params: { status: "active", page_size: 100 }
+        });
+        
+        if (response.data && response.data.items) {
+          setStaffMembers(response.data.items);
+        }
+      } catch (error) {
+        console.error("Failed to fetch staff members:", error);
+      } finally {
+        setStaffLoading(false);
+      }
+    };
+
+    fetchStaffMembers();
+  }, []);
 
   return (
     <div className="flex flex-col sm:flex-row gap-4">
@@ -97,9 +132,9 @@ export function TaskFilters() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Projects</SelectItem>
-            {mockProjects.map((project) => (
-              <SelectItem key={project.id} value={project.id}>
-                {project.name}
+            {projects.map((proj) => (
+              <SelectItem key={proj.id} value={proj.id}>
+                {proj.name}
               </SelectItem>
             ))}
           </SelectContent>
@@ -114,11 +149,18 @@ export function TaskFilters() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Staff</SelectItem>
-            {staffMembers.map((staff) => (
-              <SelectItem key={staff.id} value={staff.id}>
-                {staff.name}
-              </SelectItem>
-            ))}
+            {staffLoading ? (
+              <div className="flex items-center justify-center py-2">
+                <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                <span>Loading...</span>
+              </div>
+            ) : (
+              staffMembers.map((staff) => (
+                <SelectItem key={staff.id} value={staff.id}>
+                  {staff.user_name}
+                </SelectItem>
+              ))
+            )}
           </SelectContent>
         </Select>
       </div>

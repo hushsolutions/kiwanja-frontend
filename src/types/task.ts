@@ -7,7 +7,7 @@ export interface Task {
   priority: "high" | "medium" | "low";
   start_date: string;
   due_date: string;
-  assigned_to?: string[];
+  assignees?: string[];
   created_at: string;
   updated_at: string;
 }

@@ -21,7 +21,7 @@ export const selectTasksByPriority = (state: RootState, priority: string) =>
   state.tasks.tasks.filter(task => task.priority === priority);
 
 export const selectTasksByUser = (state: RootState, userId: string) => 
-  state.tasks.tasks.filter(task => task.assigned_to?.includes(userId));
+  state.tasks.tasks.filter(task => task.assignees?.includes(userId));
 
 export const selectTasksCount = (state: RootState) => state.tasks.tasks.length;
 
