@@ -1,7 +1,9 @@
-// src/components/features/staff/add-staff-dialog.tsx
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useAppDispatch, useAppSelector} from "@/redux/hooks";
+import { createStaffMember } from "@/redux/thunks/staffThunks";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -21,23 +23,70 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
-
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { fetchProjects } from "@/redux/thunks/projectThunks";
+import { selectAllProjects } from "@/redux/selectors/projectSelectors";
 interface AddStaffDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
+  const dispatch = useAppDispatch();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("individual");
+
+  // Form state
+  const [department, setDepartment] = useState("");
+  const [contactInfo, setContactInfo] = useState("");
+  const [projectId, setProjectId] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState("");
+
+  // Fetch all projects
+  useEffect(() => {
+    dispatch(fetchProjects({}));
+  }, [dispatch]);
+  const projects = useAppSelector(selectAllProjects);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
-    // Add staff creation logic here
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setLoading(false);
-    onOpenChange(false);
+    
+    try {
+      setLoading(true);
+      setError(null);
+      
+      // Prepare the data according to the API documentation
+      const staffData = {
+        full_name: fullName,
+        email: email,
+        contact_info: contactInfo,
+        department: department,
+        role: role,
+        project_id: projectId
+      };
+      
+      // Call the createStaffMember thunk which uses the API
+      await dispatch(createStaffMember(staffData)).unwrap();
+      
+      // Reset form after successful creation
+      setFullName("");
+      setEmail("");
+      setContactInfo("");
+      setDepartment("");
+      setProjectId("");
+      
+      // Close the dialog
+      onOpenChange(false);
+      
+    } catch (err: any) {
+      setError(err.message || "Failed to create staff member");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -57,77 +106,79 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
           </TabsList>
 
           <TabsContent value="individual">
+            {error && (
+              <Alert variant="destructive" className="mb-4">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
+            )}
+            
+            {/* full_name, email, contact_info, role, department, project_id */}
             <form onSubmit={handleSubmit} className="space-y-4 py-4">
               <div className="grid gap-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>First Name</Label>
-                    <Input required placeholder="Enter first name" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Last Name</Label>
-                    <Input required placeholder="Enter last name" />
-                  </div>
+                <div className="space-y-2">
+                  <Label>Full Name</Label>
+                  <Input 
+                    required 
+                    placeholder="Enter full name" 
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    The full name of the staff member
+                  </p>
                 </div>
 
                 <div className="space-y-2">
                   <Label>Email</Label>
-                  <Input
+                  <Input 
+                    required 
+                    placeholder="Enter email" 
+                    value={email}
                     type="email"
-                    required
-                    placeholder="Enter email address"
+                    onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Phone Number</Label>
-                  <Input type="tel" placeholder="Enter phone number" />
+                  <Label>Role</Label>
+                  <Select value={role} onValueChange={setRole}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="project_manager">Manager</SelectItem>
+                      <SelectItem value="field_staff">Field Staff</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Department</Label>
-                    <Select>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select department" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="survey">Survey</SelectItem>
-                        <SelectItem value="engineering">Engineering</SelectItem>
-                        <SelectItem value="inspection">Inspection</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Role</Label>
-                    <Select>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select role" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="surveyor">Field Surveyor</SelectItem>
-                        <SelectItem value="engineer">Field Engineer</SelectItem>
-                        <SelectItem value="inspector">
-                          Quality Inspector
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div className="space-y-2">
+                  <Label>Contact Information</Label>
+                  <Input 
+                    placeholder="Enter contact information" 
+                    value={contactInfo}
+                    type="tel"
+                    onChange={(e) => setContactInfo(e.target.value)}
+                  />
                 </div>
 
                 <div className="space-y-2">
                   <Label>Initial Project Assignment</Label>
-                  <Select>
+                  <Select value={projectId} onValueChange={setProjectId}>
                     <SelectTrigger>
                       <SelectValue placeholder="Select project" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="1">Site Survey Alpha</SelectItem>
-                      <SelectItem value="2">Location Mapping Beta</SelectItem>
-                      <SelectItem value="3">Quality Assessment</SelectItem>
+                      <SelectItem value="none">No Project</SelectItem>
+                      {projects.map((project: any) => (
+                        <SelectItem key={project.id} value={project.id}>
+                          {project.name}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
+
                 </div>
               </div>
 
@@ -136,11 +187,19 @@ export function AddStaffDialog({ open, onOpenChange }: AddStaffDialogProps) {
                   type="button"
                   variant="outline"
                   onClick={() => onOpenChange(false)}
+                  disabled={loading}
                 >
                   Cancel
                 </Button>
                 <Button type="submit" disabled={loading}>
-                  {loading ? "Adding..." : "Add Staff Member"}
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Adding...
+                    </>
+                  ) : (
+                    "Add Staff Member"
+                  )}
                 </Button>
               </DialogFooter>
             </form>

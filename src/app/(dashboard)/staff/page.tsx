@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { useState } from "react";
@@ -20,6 +21,7 @@ import {
   UsersRound
 } from "lucide-react";
 import { Project } from "@/types/project";
+import { StaffAnalytics } from "@/components/features/staff/staff-analytics-component";
 
 export default function StaffPage() {
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -55,13 +57,13 @@ export default function StaffPage() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Button 
+          {/* <Button 
             variant="outline"
             onClick={() => setBulkAssignDialogOpen(true)}
           >
             <UsersRound className="h-4 w-4 mr-2" />
             Bulk Assign
-          </Button>
+          </Button> */}
           <Button onClick={() => setAddStaffDialogOpen(true)}>
             <UserPlus className="h-4 w-4 mr-2" />
             Add Staff
@@ -71,20 +73,20 @@ export default function StaffPage() {
 
       {/* Tabs Navigation */}
       <Tabs value={tab} onValueChange={(value: string) => setTab(value as "all" | "nearby" | "analytics")} className="w-full">
-        <TabsList className="grid grid-cols-3 w-full max-w-md mx-auto">
-          <TabsTrigger value="all" className="flex items-center gap-2">
+        {/* <TabsList className="grid grid-cols-1 w-full max-w-md mx-auto"> */}
+          {/* <TabsTrigger value="all" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
             All Staff
-          </TabsTrigger>
-          <TabsTrigger value="nearby" className="flex items-center gap-2">
+          </TabsTrigger> */}
+          {/* <TabsTrigger value="nearby" className="flex items-center gap-2">
             <MapPin className="h-4 w-4" />
             Nearby
-          </TabsTrigger>
-          <TabsTrigger value="analytics" className="flex items-center gap-2">
+          </TabsTrigger> */}
+          {/* <TabsTrigger value="analytics" className="flex items-center gap-2">
             <BarChart2 className="h-4 w-4" />
             Analytics
-          </TabsTrigger>
-        </TabsList>
+          </TabsTrigger> */}
+        {/* </TabsList> */}
 
         <TabsContent value="all" className="space-y-6">
           {/* Filters */}
@@ -120,30 +122,9 @@ export default function StaffPage() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="analytics">
-          <Card className="p-6">
-            <h2 className="text-lg font-semibold mb-4">Staff Analytics Dashboard</h2>
-            <p className="text-muted-foreground">
-              Advanced analytics will be implemented in the next phase.
-            </p>
-            
-            {/* Placeholder for analytics dashboard */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
-              {["Active Staff", "On Leave", "Task Completion"].map((stat, index) => (
-                <Card key={index} className="p-4">
-                  <h3 className="text-sm font-medium text-muted-foreground">{stat}</h3>
-                  <p className="text-2xl font-bold mt-1">
-                    {index === 0 ? "18" : index === 1 ? "3" : "85%"}
-                  </p>
-                </Card>
-              ))}
-            </div>
-            
-            <div className="h-64 bg-muted/20 rounded-lg flex items-center justify-center mt-6">
-              <p className="text-muted-foreground">Staff performance visualization coming soon</p>
-            </div>
-          </Card>
-        </TabsContent>
+        {/* <TabsContent value="analytics">
+            <StaffAnalytics />
+        </TabsContent> */}
       </Tabs>
 
       {/* Dialogs */}

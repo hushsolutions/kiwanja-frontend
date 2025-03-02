@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { NearbyStaff, GeofenceAlert } from '@/types/staff';
 
 type LocationFilters = {
   projectId?: string;
@@ -9,45 +10,12 @@ type LocationFilters = {
   status?: string;
 };
 
-type StaffLocation = {
-  id: string;
-  user_id: string;
-  user_name: string;
-  user_email: string;
-  current_location: {
-    latitude: number;
-    longitude: number;
-    accuracy?: number;
-    accuracy_level?: string;
-    timestamp: string;
-    battery_level?: number;
-    is_moving?: boolean;
-  };
-  distance?: number;
-  last_update: string;
-  status: string;
-  department?: string;
-  current_project?: string;
-};
-
-type GeofenceAlert = {
-  id: string;
-  geofence_id: string;
-  staff_id: string;
-  type: 'entry' | 'exit';
-  timestamp: string;
-  coordinates: {
-    latitude: number;
-    longitude: number;
-  };
-};
-
 type WebSocketMessage = {
   type: 'location_update' | 'geofence_alert' | 'initial_locations';
   staff_id?: string;
   location?: any;
   alert?: GeofenceAlert;
-  locations?: StaffLocation[];
+  locations?: NearbyStaff[];
   alerts?: GeofenceAlert[];
   timestamp?: string;
 };
@@ -59,7 +27,7 @@ export function useLocationWebsocket(
   filters: LocationFilters = {}
 ) {
   const [connected, setConnected] = useState(false);
-  const [staffLocations, setStaffLocations] = useState<StaffLocation[]>([]);
+  const [staffLocations, setStaffLocations] = useState<NearbyStaff[]>([]);
   const [alerts, setAlerts] = useState<GeofenceAlert[]>([]);
   const [error, setError] = useState<string | null>(null);
   
@@ -147,6 +115,9 @@ export function useLocationWebsocket(
               if (message.locations) {
                 setStaffLocations(message.locations);
               }
+              if (message.alerts) {
+                setAlerts(message.alerts);
+              }
               break;
               
             case 'location_update':
@@ -160,42 +131,22 @@ export function useLocationWebsocket(
                     const updatedLocations = [...prevLocations];
                     updatedLocations[index] = {
                       ...updatedLocations[index],
-                      current_location: {
-                        ...message.location,
-                        timestamp: message.timestamp || new Date().toISOString()
-                      },
+                      current_location: message.location,
                       last_update: message.timestamp || new Date().toISOString()
                     };
                     return updatedLocations;
                   } else {
-                    // Add new staff location if we have enough info
-                    if (message.staff_id) {
-                      return [...prevLocations, {
-                        id: message.staff_id,
-                        user_id: message.staff_id,
-                        user_name: 'Unknown', // We don't have this info in the message
-                        user_email: 'Unknown',
-                        status: 'active', // Assume active
-                        current_location: {
-                          ...message.location,
-                          timestamp: message.timestamp || new Date().toISOString()
-                        },
-                        last_update: message.timestamp || new Date().toISOString()
-                      }];
-                    }
+                    // We don't have enough information to add a new staff location
+                    // The server should send complete staff data in initial_locations
                     return prevLocations;
                   }
                 });
-                
-                // Add any alerts to the alerts list
-                if (message.alerts && message.alerts.length > 0) {
-                  setAlerts(prevAlerts => [...prevAlerts, ...(message.alerts || [])]);
-                }
               }
               break;
+              
             case 'geofence_alert':
               if (message.alert) {
-                setAlerts(prevAlerts => [...prevAlerts, message.alert as GeofenceAlert]);
+                setAlerts(prevAlerts => [message.alert as GeofenceAlert, ...prevAlerts]);
               }
               break;
               
@@ -221,6 +172,8 @@ export function useLocationWebsocket(
     
     // Clean up the WebSocket connection when the component unmounts
     return () => {
+      console.log("unmounting websocket connection");
+
       if (socketRef.current) {
         socketRef.current.close();
         socketRef.current = null;

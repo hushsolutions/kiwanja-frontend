@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState, useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { fetchStaffList } from "@/redux/thunks/staffThunks";
@@ -137,7 +138,7 @@ export function StaffGrid() {
                     </p>
                   </div>
                 </div>
-
+{/* 
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="ghost" size="icon">
@@ -166,7 +167,7 @@ export function StaffGrid() {
                       View Statistics
                     </DropdownMenuItem>
                   </DropdownMenuContent>
-                </DropdownMenu>
+                </DropdownMenu> */}
               </div>
 
               <div className="mt-4 space-y-3">
@@ -216,7 +217,7 @@ export function StaffGrid() {
               </div>
               
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <Button 
+                {/* <Button 
                   variant="outline" 
                   size="sm"
                   onClick={() => handleRecordAttendance(member)}
@@ -231,7 +232,7 @@ export function StaffGrid() {
                 >
                   <MapPin className="h-4 w-4 mr-2" />
                   Location
-                </Button>
+                </Button> */}
                 <Button 
                   className="col-span-2"
                   onClick={() => handleOpenDetails(member.id)}

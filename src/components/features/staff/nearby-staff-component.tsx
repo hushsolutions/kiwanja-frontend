@@ -73,7 +73,7 @@ export function NearbyStaffComponent({
         latitude: location.latitude,
         longitude: location.longitude,
         radius,
-        ...(selectedProject ? { project_id: selectedProject } : {})
+        project_id: selectedProject
       };
 
       const result = await dispatch(getNearbyStaff(params)).unwrap();
@@ -174,20 +174,20 @@ export function NearbyStaffComponent({
             <div className="space-y-2">
               <Label>Project Filter (Optional)</Label>
               <Select
-                value={selectedProject}
-                onValueChange={setSelectedProject}
+                value={selectedProject || "all"} // Default to "all" if no project is selected
+                onValueChange={(value) => setSelectedProject(value === "all" ? undefined : value)}
                 disabled={loading}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Filter by project" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">All Projects</SelectItem>
-                  {/* In a real app, we would fetch and map through projects here */}
+                  <SelectItem value="all">All Projects</SelectItem>
                   <SelectItem value="1">Project 1</SelectItem>
                   <SelectItem value="2">Project 2</SelectItem>
                 </SelectContent>
               </Select>
+
             </div>
             
             <Button

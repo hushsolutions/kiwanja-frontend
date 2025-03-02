@@ -130,11 +130,11 @@ export function StaffDetailsDialog({
         </DialogHeader>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-6">
-          <TabsList className="grid grid-cols-4 gap-4 w-full">
+          <TabsList className="grid grid-cols-2 gap-4 w-full">
             <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="stats">Performance</TabsTrigger>
+            {/* <TabsTrigger value="stats">Performance</TabsTrigger> */}
             <TabsTrigger value="attendance">Attendance</TabsTrigger>
-            <TabsTrigger value="location">Location History</TabsTrigger>
+            {/* <TabsTrigger value="location">Location History</TabsTrigger> */}
           </TabsList>
 
           <TabsContent value="overview" className="space-y-6 mt-6">

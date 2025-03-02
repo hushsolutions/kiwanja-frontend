@@ -1,10 +1,21 @@
 import api from "@/lib/utils/api";
-import { StaffFiltersParams, StaffCreateData, StaffUpdateData, StaffLocationUpdateData, StaffAttendanceData, BulkAssignData, NearbyStaffParams } from "@/types/staff";
-
+import { 
+  Staff, 
+  StaffFiltersParams, 
+  StaffCreateData, 
+  StaffUpdateData, 
+  StaffLocationUpdateData, 
+  StaffAttendanceData, 
+  StaffAttendance,
+  StaffStats,
+  BulkAssignData, 
+  NearbyStaffParams, 
+  NearbyStaff 
+} from "@/types/staff";
 
 export const staffService = {
   // Staff Management
-  getStaffList: async (filters: StaffFiltersParams = {}) => {
+  getStaffList: async (filters: StaffFiltersParams = {}): Promise<{ items: Staff[]; total: number }> => {
     try {
       const response = await api.get("/api/v1/staff", { params: filters });
       return response.data;
@@ -14,7 +25,7 @@ export const staffService = {
     }
   },
 
-  getStaffMember: async (staffId: string) => {
+  getStaffMember: async (staffId: string): Promise<Staff> => {
     try {
       const response = await api.get(`/api/v1/staff/${staffId}`);
       return response.data;
@@ -24,7 +35,7 @@ export const staffService = {
     }
   },
 
-  createStaff: async (staffData: StaffCreateData) => {
+  createStaff: async (staffData: StaffCreateData): Promise<Staff> => {
     try {
       const response = await api.post("/api/v1/staff", staffData);
       return response.data;
@@ -34,7 +45,7 @@ export const staffService = {
     }
   },
 
-  updateStaff: async (staffId: string, staffData: StaffUpdateData) => {
+  updateStaff: async (staffId: string, staffData: StaffUpdateData): Promise<Staff> => {
     try {
       const response = await api.put(`/api/v1/staff/${staffId}`, staffData);
       return response.data;
@@ -45,7 +56,7 @@ export const staffService = {
   },
 
   // Staff Location
-  updateStaffLocation: async (staffId: string, locationData: StaffLocationUpdateData) => {
+  updateStaffLocation: async (staffId: string, locationData: StaffLocationUpdateData): Promise<Staff> => {
     try {
       const response = await api.post(`/api/v1/staff/${staffId}/location`, locationData);
       return response.data;
@@ -56,7 +67,7 @@ export const staffService = {
   },
 
   // Staff Attendance
-  recordAttendance: async (staffId: string, attendanceData: StaffAttendanceData) => {
+  recordAttendance: async (staffId: string, attendanceData: StaffAttendanceData): Promise<StaffAttendance> => {
     try {
       const response = await api.post(`/api/v1/staff/${staffId}/attendance`, attendanceData);
       return response.data;
@@ -66,7 +77,11 @@ export const staffService = {
     }
   },
 
-  getAttendanceHistory: async (staffId: string, startDate?: string, endDate?: string) => {
+  getAttendanceHistory: async (
+    staffId: string, 
+    startDate?: string, 
+    endDate?: string
+  ): Promise<StaffAttendance[]> => {
     try {
       const response = await api.get(`/api/v1/staff/${staffId}/attendance/history`, {
         params: { start_date: startDate, end_date: endDate }
@@ -79,7 +94,7 @@ export const staffService = {
   },
 
   // Staff Statistics
-  getStaffStats: async (staffId: string) => {
+  getStaffStats: async (staffId: string): Promise<StaffStats> => {
     try {
       const response = await api.get(`/api/v1/staff/${staffId}/stats`);
       return response.data;
@@ -90,7 +105,7 @@ export const staffService = {
   },
 
   // Bulk Operations
-  bulkAssignStaff: async (data: BulkAssignData) => {
+  bulkAssignStaff: async (data: BulkAssignData): Promise<Staff[]> => {
     try {
       const response = await api.post("/api/v1/staff/bulk-assign", data);
       return response.data;
@@ -101,8 +116,9 @@ export const staffService = {
   },
 
   // Nearby Staff
-  getNearbyStaff: async (params: NearbyStaffParams) => {
+  getNearbyStaff: async (params: NearbyStaffParams): Promise<NearbyStaff[]> => {
     try {
+      console.log("fetching nearby staff", params);
       const response = await api.get("/api/v1/staff/nearby", { params });
       return response.data;
     } catch (error) {
@@ -111,3 +127,5 @@ export const staffService = {
     }
   }
 };
+
+export default staffService;

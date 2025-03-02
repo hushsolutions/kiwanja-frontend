@@ -1,9 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { createAsyncThunk } from "@reduxjs/toolkit";
-import { StaffFiltersParams, StaffCreateData, StaffUpdateData, StaffLocationUpdateData, StaffAttendanceData, BulkAssignData, NearbyStaffParams } from "@/types/staff";
 import { 
-  staffService, 
-} from "@/services/staffService";
+  StaffFiltersParams, 
+  StaffCreateData, 
+  StaffUpdateData, 
+  StaffLocationUpdateData, 
+  StaffAttendanceData, 
+  BulkAssignData, 
+  NearbyStaffParams
+} from "@/types/staff";
+import { staffService } from "@/services/staffService";
 import { 
   setLoading, 
   setError, 
@@ -20,13 +26,8 @@ export const fetchStaffList = createAsyncThunk(
       dispatch(setLoading(true));
       const staffData = await staffService.getStaffList(filters);
       
-      if (staffData && ('items' in staffData)) {
-        dispatch(setStaff(staffData));
-        return staffData.items;
-      } else {
-        dispatch(setStaff(staffData));
-        return staffData;
-      }
+      dispatch(setStaff(staffData));
+      return staffData.items;
     } catch (error: any) {
       const errorMessage = error.response?.data?.detail || "Failed to fetch staff";
       dispatch(setError(errorMessage));

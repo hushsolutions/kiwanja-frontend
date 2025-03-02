@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { useState} from "react";
+import { useState } from "react";
 import { useAppDispatch } from "@/redux/hooks";
 import { recordStaffAttendance } from "@/redux/thunks/staffThunks";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,8 @@ export function StaffAttendanceForm({ staff, onSuccess }: StaffAttendanceFormPro
   const [location, setLocation] = useState<{
     latitude: number;
     longitude: number;
+    accuracy?: number;
+    accuracy_level?: "HIGH" | "MEDIUM" | "LOW";
   } | null>(null);
   
   const [loading, setLoading] = useState(false);
@@ -53,9 +55,16 @@ export function StaffAttendanceForm({ staff, onSuccess }: StaffAttendanceFormPro
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          const accuracy = position.coords.accuracy;
+          const accuracyLevel: "HIGH" | "MEDIUM" | "LOW" = 
+            accuracy <= 10 ? "HIGH" : 
+            accuracy <= 50 ? "MEDIUM" : "LOW";
+            
           setLocation({
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
+            accuracy,
+            accuracy_level: accuracyLevel
           });
           setUseCurrentLocation(true);
           setError(null);
@@ -96,10 +105,12 @@ export function StaffAttendanceForm({ staff, onSuccess }: StaffAttendanceFormPro
               location: {
                 latitude: location.latitude,
                 longitude: location.longitude,
-                timestamp: new Date().toISOString(),
+                accuracy: location.accuracy,
+                accuracy_level: location.accuracy_level,
+                timestamp: new Date().toISOString()
               },
             }
-          : {}),
+          : {})
       };
       
       // Record attendance
@@ -244,6 +255,11 @@ export function StaffAttendanceForm({ staff, onSuccess }: StaffAttendanceFormPro
                 Latitude: {location.latitude.toFixed(6)}, Longitude:{" "}
                 {location.longitude.toFixed(6)}
               </p>
+              {location.accuracy && (
+                <p className="mt-1">
+                  Accuracy: {location.accuracy.toFixed(1)} meters ({location.accuracy_level})
+                </p>
+              )}
             </div>
           )}
         </div>
