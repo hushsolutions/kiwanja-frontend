@@ -5,16 +5,18 @@ export interface Task {
   description?: string;
   status: "pending" | "in_progress" | "completed" | "blocked";
   priority: "high" | "medium" | "low";
-  dueDate: string;
-  assignedTo: string[];
-  createdAt: string;
-  updatedAt: string;
+  start_date: string;
+  due_date: string;
+  assigned_to?: string[];
+  created_at: string;
+  updated_at: string;
 }
 export interface TaskCreateData {
   title: string;
   description?: string;
   status: "pending" | "in_progress" | "completed" | "blocked";
   priority: "high" | "medium" | "low";
+  start_date: string;
   due_date: string;
   project_id: string;
   assigned_to?: string[];

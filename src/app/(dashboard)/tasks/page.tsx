@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { useState } from "react";
@@ -18,10 +19,6 @@ export default function TasksPage() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"tasks" | "analytics">("tasks");
 
-  const handleFiltersChange = (filters: TaskFiltersType) => {
-    // Apply filters to tasks
-    console.log("Filters changed:", filters);
-  };
 
   return (
     <div className="space-y-6">
@@ -46,7 +43,7 @@ export default function TasksPage() {
           setActiveTab(value as "tasks" | "analytics")
         }
       >
-        <TabsList>
+        {/* <TabsList>
           <TabsTrigger value="tasks" className="flex items-center gap-2">
             <List className="h-4 w-4" />
             Tasks
@@ -55,11 +52,11 @@ export default function TasksPage() {
             <BarChart2 className="h-4 w-4" />
             Analytics
           </TabsTrigger>
-        </TabsList>
+        </TabsList> */}
 
         <TabsContent value="tasks" className="space-y-6">
           {/* Filters */}
-          <TaskFilters onFiltersChange={handleFiltersChange} />
+          <TaskFilters />
 
           {/* View Toggle */}
           <div className="flex justify-end gap-2">
