@@ -10,7 +10,6 @@ export const loginUser = createAsyncThunk(
     try {
       dispatch(setLoading(true));
       const response = await authService.login(credentials);
-      console.log("Login response:", response); 
       
       const { access_token, refresh_token, user } = response;
       
@@ -55,12 +54,14 @@ export const getCurrentUser = createAsyncThunk(
       
       if (token && user) {
         dispatch(setCredentials({ user, token }));
+        return user;
+      } else {
+        throw new Error("No valid user session");
       }
-      return user;
     } catch (error: any) {
       const errorMessage = error.response?.data?.detail || "Failed to fetch user";
       dispatch(setError(errorMessage));
-      // throw error;
+      throw error;
     } finally {
       dispatch(setLoading(false));
     }
@@ -69,30 +70,47 @@ export const getCurrentUser = createAsyncThunk(
 
 export const refreshAuthToken = createAsyncThunk(
   "auth/refreshToken",
-  async (_, { dispatch }) => {
+  async (_, { dispatch, rejectWithValue }) => {
     try {
+      dispatch(setLoading(true));
       const refreshToken = localStorage.getItem("refresh_token");
+      
       if (!refreshToken) {
-        throw new Error("No refresh token available");
+        return rejectWithValue("No refresh token available");
       }
       
       const response = await authService.refreshToken(refreshToken);
       const { access_token, refresh_token } = response;
       
-      localStorage.setItem("token", access_token);
-      localStorage.setItem("refresh_token", refresh_token);
+      if (!access_token) {
+        return rejectWithValue("Invalid refresh response");
+      }
       
-      // Get current user with new token
-      const user = await authService.getCurrentUser();
-      dispatch(setCredentials({ user, token: access_token }));
+      localStorage.setItem("token", access_token);
+      if (refresh_token) {
+        localStorage.setItem("refresh_token", refresh_token);
+      }
+      
+      // Fetch current user if needed
+      try {
+        const user = await authService.getCurrentUser();
+        dispatch(setCredentials({ user, token: access_token }));
+      } catch (error) {
+        console.error("Failed to get user after token refresh:", error);
+      }
       
       return response;
     } catch (error: any) {
-      // If refresh fails, logout the user
+      const errorMessage = error.response?.data?.detail || "Token refresh failed";
+      dispatch(setError(errorMessage));
+      
+      // Clean up tokens on refresh failure
       localStorage.removeItem("token");
       localStorage.removeItem("refresh_token");
-      dispatch(setError("Session expired. Please login again."));
-      throw error;
+      
+      return rejectWithValue(errorMessage);
+    } finally {
+      dispatch(setLoading(false));
     }
   }
 );

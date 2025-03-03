@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import {
@@ -21,6 +21,7 @@ export const useAuth = () => {
   const dispatch = useAppDispatch();
   const router = useRouter();
   const [localError, setLocalError] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
 
   const user = useAppSelector(selectCurrentUser);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
@@ -31,24 +32,25 @@ export const useAuth = () => {
   const login = useCallback(
     async (credentials: LoginCredentials) => {
       try {
-      setLocalError(null);
-      dispatch(clearError());
-      
-      await dispatch(loginUser(credentials)).unwrap();
-      console.log("Login successful! Pushing to dashboard");
-      router.push("/dashboard");
-    } catch (error: any) {
-      console.error("Login failed:", error);
-      setLocalError(
-        error.message || 
-        error.response?.data?.detail || 
-        "Login failed. Please check your credentials."
-      );
-      throw error;
-    }
-  },
-  [dispatch, router],
-);
+        setLocalError(null);
+        dispatch(clearError());
+        
+        await dispatch(loginUser(credentials)).unwrap();
+        console.log("Login successful! Pushing to dashboard");
+        router.push("/dashboard");
+        return true;
+      } catch (error: any) {
+        console.error("Login failed:", error);
+        setLocalError(
+          error.message || 
+          error.response?.data?.detail || 
+          "Login failed. Please check your credentials."
+        );
+        throw error;
+      }
+    },
+    [dispatch, router],
+  );
 
   const register = useCallback(
     async (data: RegisterData) => {
@@ -56,8 +58,15 @@ export const useAuth = () => {
         dispatch(clearError());
         await dispatch(registerUser(data)).unwrap();
         router.push("/login");
-      } catch (error) {
+        return true;
+      } catch (error: any) {
         console.error("Registration failed:", error);
+        setLocalError(
+          error.message || 
+          error.response?.data?.detail || 
+          "Registration failed. Please try again."
+        );
+        return false;
       }
     },
     [dispatch, router],
@@ -71,15 +80,46 @@ export const useAuth = () => {
   }, [dispatch, router]);
 
   const checkAuth = useCallback(async () => {
-    if (!user && localStorage.getItem("token")) {
-      try {
-        await dispatch(getCurrentUser()).unwrap();
-      } catch (error: any) {
-        console.error("Check auth failed:", error);
-        logoutUser();
+    const token = localStorage.getItem("token");
+    
+    // If there's no token, don't even try to authenticate
+    if (!token) {
+      setAuthChecked(true);
+      return false;
+    }
+    
+    // If we already have a user, consider authenticated
+    if (user && isAuthenticated) {
+      setAuthChecked(true);
+      return true;
+    }
+    
+    // Try to get the current user
+    try {
+      await dispatch(getCurrentUser()).unwrap();
+      setAuthChecked(true);
+      return true;
+    } catch (error: any) {
+      console.error("Auth check failed:", error);
+      setAuthChecked(true);
+      return false;
+    }
+  }, [dispatch, user, isAuthenticated]);
+
+  // Optional: Run initial auth check on mount, but don't force it
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !authChecked && !loading) {
+      // Check quietly without setting loading state
+      const token = localStorage.getItem("token");
+      if (token) {
+        checkAuth().catch(err => {
+          console.warn("Silent auth check failed:", err);
+        });
+      } else {
+        setAuthChecked(true);
       }
     }
-  }, [dispatch, user, logoutUser]);
+  }, [checkAuth, authChecked, loading]);
 
   return {
     user,
@@ -90,5 +130,6 @@ export const useAuth = () => {
     register,
     logout: logoutUser,
     checkAuth,
+    authChecked,
   };
 };

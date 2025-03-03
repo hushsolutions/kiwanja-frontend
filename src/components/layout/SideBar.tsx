@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { usePathname } from "next/navigation";
@@ -43,16 +44,16 @@ const navigation = [
     href: "/locations",
     icon: <Map className="h-5 w-5" />,
   },
-  {
-    name: "Reports",
-    href: "/reports",
-    icon: <BarChart3 className="h-5 w-5" />,
-  },
-  {
-    name: "Settings",
-    href: "/settings",
-    icon: <Settings className="h-5 w-5" />,
-  },
+  // {
+  //   name: "Reports",
+  //   href: "/reports",
+  //   icon: <BarChart3 className="h-5 w-5" />,
+  // },
+  // {
+  //   name: "Settings",
+  //   href: "/settings",
+  //   icon: <Settings className="h-5 w-5" />,
+  // },
 ];
 
 export default function Sidebar({ isOpen }: SidebarProps) {
