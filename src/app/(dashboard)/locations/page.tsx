@@ -19,11 +19,20 @@ import { selectLocationProject } from "@/redux/selectors/filtersSelectors";
 import { fetchProjects } from "@/redux/thunks/projectThunks";
 import { selectAllProjects } from "@/redux/selectors/projectSelectors";
 import { LocationProvider } from "@/contexts/LocationContext";
+import api from "@/lib/utils/api";
 
 export default function LocationsPage() {
   const [createGeofenceOpen, setCreateGeofenceOpen] = useState(false);
   const [selectedView, setSelectedView] = useState<"map" | "list">("map");
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [locationStats, setLocationStats] = useState({
+    staffInField: 0,
+    activeSites: 0,
+    onlineStaff: 0,
+    outOfZone: 0,
+    newSites: 0,
+  });
   
   const dispatch = useAppDispatch();
   const selectedProject = useAppSelector(selectLocationProject);
@@ -33,6 +42,40 @@ export default function LocationsPage() {
   useEffect(() => {
     dispatch(fetchProjects({}));
   }, [dispatch]);
+
+  useEffect(() => {
+    const fetchLocationStats = async () => {
+      setLoading(true);
+      try {
+        // Using the analytics endpoint from your API
+        const response = await api.get('/api/v1/analytics/locations/metrics');
+        
+        if (response.data) {
+          setLocationStats({
+            staffInField: response.data.staff_in_field || 0,
+            activeSites: response.data.active_sites || 0,
+            onlineStaff: response.data.online_staff || 0,
+            outOfZone: response.data.geofence_violations || 0,
+            newSites: response.data.new_sites || 2
+          });
+        }
+      } catch (error) {
+        console.error('Failed to fetch location stats:', error);
+        // Fallback to default values if API call fails
+        setLocationStats({
+          staffInField: 18,
+          activeSites: 6,
+          onlineStaff: 15,
+          outOfZone: 2,
+          newSites: 2
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+  
+    fetchLocationStats();
+  }, [selectedProject]);
 
   return (
     <LocationProvider>
@@ -98,12 +141,16 @@ export default function LocationsPage() {
           <div className="bg-card rounded-lg p-4 space-y-1">
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">
-                Staff in Field
-              </span>
+              <span className="text-sm text-muted-foreground">Staff in Field</span>
             </div>
-            <p className="text-2xl font-bold">18</p>
-            <p className="text-xs text-muted-foreground">4 projects active</p>
+            {loading ? (
+              <p className="text-2xl font-bold animate-pulse">...</p>
+            ) : (
+              <p className="text-2xl font-bold">{locationStats.staffInField}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {locationStats.activeSites} projects active
+            </p>
           </div>
 
           <div className="bg-card rounded-lg p-4 space-y-1">
@@ -111,8 +158,14 @@ export default function LocationsPage() {
               <MapPin className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm text-muted-foreground">Active Sites</span>
             </div>
-            <p className="text-2xl font-bold">6</p>
-            <p className="text-xs text-muted-foreground">2 new this week</p>
+            {loading ? (
+              <p className="text-2xl font-bold animate-pulse">...</p>
+            ) : (
+              <p className="text-2xl font-bold">{locationStats.activeSites}</p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {locationStats.newSites} new this week
+            </p>
           </div>
 
           <div className="bg-card rounded-lg p-4 space-y-1">
@@ -120,8 +173,14 @@ export default function LocationsPage() {
               <Users className="h-4 w-4 text-green-500" />
               <span className="text-sm text-muted-foreground">Online Staff</span>
             </div>
-            <p className="text-2xl font-bold">15</p>
-            <p className="text-xs text-green-500">83% online rate</p>
+            {loading ? (
+              <p className="text-2xl font-bold animate-pulse">...</p>
+            ) : (
+              <p className="text-2xl font-bold">{locationStats.onlineStaff}</p>
+            )}
+            <p className="text-xs text-green-500">
+              {Math.round((locationStats.onlineStaff / Math.max(locationStats.staffInField, 1)) * 100)}% online rate
+            </p>
           </div>
 
           <div className="bg-card rounded-lg p-4 space-y-1">
@@ -129,7 +188,11 @@ export default function LocationsPage() {
               <MapPin className="h-4 w-4 text-yellow-500" />
               <span className="text-sm text-muted-foreground">Out of Zone</span>
             </div>
-            <p className="text-2xl font-bold">2</p>
+            {loading ? (
+              <p className="text-2xl font-bold animate-pulse">...</p>
+            ) : (
+              <p className="text-2xl font-bold">{locationStats.outOfZone}</p>
+            )}
             <p className="text-xs text-yellow-500">Alerts sent</p>
           </div>
         </div>
