@@ -61,9 +61,16 @@ export interface StaffStats {
 }
 
 // Nearby staff interface
-export interface NearbyStaff extends Staff {
-  distance: number;
-  last_update: string;
+export interface NearbyStaff {
+  id: string;
+  name: string;
+  position: [number, number]; // Add this
+  status: string;
+  lastUpdate: string;
+  task?: string; // Add this
+  batteryLevel?: number; // Add this
+  current_location?: any; // Keep this if it exists
+  last_update?: string; // Keep this if it exists
 }
 
 // Geofence alert interface
@@ -71,12 +78,12 @@ export interface GeofenceAlert {
   id: string;
   geofence_id: string;
   staff_id: string;
-  type: "entry" | "exit";
   timestamp: string;
   coordinates: {
     latitude: number;
     longitude: number;
   };
+  alert_type: "entry" | "exit";
   metadata?: any;
 }
 

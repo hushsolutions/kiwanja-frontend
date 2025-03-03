@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NearbyStaff, GeofenceAlert } from '@/types/staff';
@@ -33,6 +34,7 @@ export function useLocationWebsocket(
   
   const socketRef = useRef<WebSocket | null>(null);
   const filtersRef = useRef(filters);
+  const connectingRef = useRef(false); // Flag to track connection attempts
   
   // Update filters ref when filters change
   useEffect(() => {
@@ -48,12 +50,17 @@ export function useLocationWebsocket(
     }
   }, []);
   
-  // Connect to the WebSocket
+  // Connect to the WebSocket - defined outside useEffect to avoid recreation
   const connectWebSocket = useCallback(() => {
+    // Avoid multiple connection attempts in progress
+    if (connectingRef.current) return;
+    connectingRef.current = true;
+    
     try {
       // Close any existing connection
       if (socketRef.current) {
         socketRef.current.close();
+        socketRef.current = null;
       }
       
       // Build query parameters for the WebSocket URL
@@ -85,13 +92,17 @@ export function useLocationWebsocket(
         console.log('WebSocket connection established');
         setConnected(true);
         setError(null);
+        connectingRef.current = false;
       };
       
       socket.onclose = (event) => {
         console.log('WebSocket connection closed', event);
         setConnected(false);
+        socketRef.current = null;
+        connectingRef.current = false;
         
         // Attempt to reconnect after a delay if closure wasn't intentional
+        // and not already trying to connect
         if (event.code !== 1000) { // Normal closure
           setTimeout(() => {
             if (document.visibilityState !== 'hidden') {
@@ -104,6 +115,7 @@ export function useLocationWebsocket(
       socket.onerror = (event) => {
         console.error('WebSocket error:', event);
         setError('Failed to connect to location service');
+        connectingRef.current = false;
       };
       
       socket.onmessage = (event) => {
@@ -163,28 +175,28 @@ export function useLocationWebsocket(
     } catch (err) {
       console.error('Error setting up WebSocket:', err);
       setError('Failed to connect to location service');
+      connectingRef.current = false;
     }
-  }, []);
+  }, []); // Empty dependency array keeps this stable
   
-  // Connect when the component mounts and reconnect when filters change
+  // Connect when the component mounts - only once
   useEffect(() => {
     connectWebSocket();
     
     // Clean up the WebSocket connection when the component unmounts
     return () => {
       console.log("unmounting websocket connection");
-
       if (socketRef.current) {
         socketRef.current.close();
         socketRef.current = null;
       }
     };
-  }, [connectWebSocket]);
+  }, []); // Empty dependency array ensures this runs only on mount/unmount
   
   // Handle visibility change to reconnect when tab becomes visible again
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && !connected) {
+      if (document.visibilityState === 'visible' && !connected && !connectingRef.current) {
         connectWebSocket();
       }
     };
@@ -194,7 +206,13 @@ export function useLocationWebsocket(
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [connectWebSocket, connected]);
+  }, [connected, connectWebSocket]);
+  
+  // Handle filter changes
+  useEffect(() => {
+    // If we have an active connection, send the filter update
+    updateFilters(filters);
+  }, [filters, updateFilters]);
   
   return {
     connected,

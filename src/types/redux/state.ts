@@ -1,9 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { User } from "@/types/auth";
 import { Project } from "@/types/project";
-import { Staff } from "@/types/staff";
+import { GeofenceAlert, Staff } from "@/types/staff";
 import { Task } from "@/types/task";
 import { ProjectFilters, StaffFilters, TaskFilters } from "../filters";
 import { LocationFilters } from "../filters";
+import { GeofenceResponse } from "../location";
 
 export interface RootState {
   auth: AuthState;
@@ -54,10 +56,21 @@ export interface UIState {
   }>;
 }
 
+
+export interface LocationState {
+  geofences: GeofenceResponse[];
+  selectedGeofence: GeofenceResponse | null;
+  staffLocations: any[]; // This could be more strongly typed
+  alerts: GeofenceAlert[];
+  loading: boolean;
+  error: string | null;
+}
+
 export interface RootState {
   auth: AuthState;
   projects: ProjectState;
   staff: StaffState;
   tasks: TaskState;
   ui: UIState;
+  location: LocationState;
 }
