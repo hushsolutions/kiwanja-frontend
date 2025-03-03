@@ -125,8 +125,8 @@ export function LocationMap({
   return (
     <div className="relative h-[calc(100vh-12rem)] rounded-lg overflow-hidden border">
       {/* Staff List Sidebar */}
-      <div className="absolute top-4 left-4 z-[1001] w-64 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 rounded-lg border shadow-lg">
-        <div className="p-4">
+      <div className="absolute top-4 left-4 w-64 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 rounded-lg border shadow-lg z-20">
+      <div className="p-4">
           <h3 className="font-semibold mb-2">Staff in Field ({staffLocations.length})</h3>
           <div className="max-h-[calc(100vh-20rem)] overflow-y-auto space-y-2">
             {staffLocations.map((staff) => (
@@ -207,9 +207,9 @@ export function LocationMap({
         </div>
       </div>
 
-      {isSelectingLocation && (
-        <div className="absolute top-4 right-4 z-[1001] bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-4 rounded-lg border shadow-lg">
-          <p className="text-sm font-medium mb-2">
+      {!isSelectingLocation && (
+        <div className="absolute top-4 right-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-4 rounded-lg border shadow-lg z-30">
+        <p className="text-sm font-medium mb-2">
             Click on the map to select location
           </p>
           <p className="text-xs text-muted-foreground">
@@ -222,7 +222,7 @@ export function LocationMap({
       <MapContainer
         center={[-1.2921, 36.8219]} // Nairobi CBD as default
         zoom={13}
-        className="h-full w-full"
+        className="h-full w-full relative z-10"
         whenCreated={setMap}
         zoomControl={false} // Move zoom control to right side
       >

@@ -110,7 +110,7 @@ export function CreateGeofenceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto" style={{ zIndex: 9999, position: "fixed" }}>
+      <DialogContent className="max-h-[90vh] z-[9999] overflow-y-auto" style={{ zIndex: 9999, position: "fixed" }}>
         <DialogHeader>
           <DialogTitle>Create New Geofence</DialogTitle>
           <DialogDescription>
@@ -154,7 +154,7 @@ export function CreateGeofenceDialog({
                 <SelectTrigger className={errors.project_id ? "border-destructive" : ""}>
                   <SelectValue placeholder="Select project" />
                 </SelectTrigger>
-                <SelectContent className="z-[10000]">
+                <SelectContent >
                   {projects.map((project) => (
                     <SelectItem key={project.id} value={project.id}>
                       {project.name}
@@ -190,7 +190,7 @@ export function CreateGeofenceDialog({
                   <SelectTrigger className={errors.type ? "border-destructive" : ""}>
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
-                  <SelectContent className="z-[10000]">
+                  <SelectContent >
                     <SelectItem value="work_site">Work Site</SelectItem>
                     <SelectItem value="restricted">Restricted Area</SelectItem>
                     <SelectItem value="checkpoint">Checkpoint</SelectItem>
@@ -236,7 +236,7 @@ export function CreateGeofenceDialog({
                 <SelectTrigger className={errors.alert_type ? "border-destructive" : ""}>
                   <SelectValue placeholder="Select alert type" />
                 </SelectTrigger>
-                <SelectContent className="z-[10000]">
+                <SelectContent >
                   <SelectItem value="entry_exit">Entry & Exit</SelectItem>
                   <SelectItem value="entry">Entry Only</SelectItem>
                   <SelectItem value="exit">Exit Only</SelectItem>
