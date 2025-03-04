@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -88,7 +89,7 @@ export default function LocationsPage() {
               Track staff and manage geofences
             </p>
           </div>
-          <Button 
+          {/* <Button 
             onClick={() => {
               setSelectedLocation(null);  // Reset selected location
               setCreateGeofenceOpen(true);
@@ -96,7 +97,7 @@ export default function LocationsPage() {
           >
             <Plus className="h-4 w-4 mr-2" />
             Add Geofence
-          </Button>
+          </Button> */}
         </div>
 
         {/* Filters */}

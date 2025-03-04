@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -98,18 +99,18 @@ export function ProjectList() {
                     {project.status.replace("_", " ")}
                   </span>
                 </div>
-                <div className="flex items-center gap-2">
+                {/* <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">
                     {new Date(project.endDate).toLocaleDateString()}
                   </span>
-                </div>
-                <div className="flex items-center gap-2">
+                </div> */}
+                {/* <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">
                     {project.members?.length || 0} members
                   </span>
-                </div>
+                </div> */}
                 <span className="text-sm bg-primary/10 text-primary px-2 py-1 rounded capitalize">
                   {project.priority}
                 </span>

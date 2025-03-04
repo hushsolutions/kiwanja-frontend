@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 // src/components/features/locations/location-map.tsx
 "use client";
 
@@ -207,7 +208,7 @@ export function LocationMap({
         </div>
       </div>
 
-      {!isSelectingLocation && (
+      {/* {!isSelectingLocation && (
         <div className="absolute top-4 right-4 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 p-4 rounded-lg border shadow-lg z-30">
         <p className="text-sm font-medium mb-2">
             Click on the map to select location
@@ -216,7 +217,7 @@ export function LocationMap({
             Click anywhere on the map to set the geofence center point
           </p>
         </div>
-      )}
+      )} */}
 
       {/* Map */}
       <MapContainer

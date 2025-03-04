@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable react/no-unescaped-entities */
 "use client";
 
@@ -88,10 +89,10 @@ export default function ProjectDetailsPage() {
             <Pencil className="h-4 w-4 mr-2" />
             Edit Project
           </Button>
-          <Button onClick={() => setCreateTaskDialogOpen(true)}>
+          {/* <Button onClick={() => setCreateTaskDialogOpen(true)}>
             <Plus className="h-4 w-4 mr-2" />
             Add Task
-          </Button>
+          </Button> */}
         </div>
       </div>
 
@@ -121,7 +122,7 @@ export default function ProjectDetailsPage() {
           </div>
         </Card>
 
-        <Card className="p-4">
+        {/* <Card className="p-4">
           <div className="flex items-center gap-4">
             <div className="p-2 bg-primary/10 rounded-lg">
               <Clock className="h-5 w-5 text-primary" />
@@ -133,7 +134,7 @@ export default function ProjectDetailsPage() {
               </p>
             </div>
           </div>
-        </Card>
+        </Card> */}
 
         <Card className="p-4">
           <div className="flex items-center gap-4">
@@ -156,12 +157,12 @@ export default function ProjectDetailsPage() {
         onValueChange={setActiveTab}
         className="space-y-4"
       >
-        <TabsList>
+        {/* <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="tasks">Tasks</TabsTrigger>
           <TabsTrigger value="team">Team</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
-        </TabsList>
+        </TabsList> */}
 
         <TabsContent value="overview">
           <Card className="p-6">
@@ -169,7 +170,7 @@ export default function ProjectDetailsPage() {
               <div>
                 <h3 className="text-lg font-semibold mb-4">Project Details</h3>
                 <div className="space-y-4">
-                  <div className="flex items-center gap-2">
+                  {/* <div className="flex items-center gap-2">
                     <Calendar className="h-4 w-4 text-muted-foreground" />
                     <div>
                       <p className="text-sm text-muted-foreground">Timeline</p>
@@ -177,7 +178,7 @@ export default function ProjectDetailsPage() {
                         {new Date(project.startDate).toLocaleDateString()} to {new Date(project.endDate).toLocaleDateString()}
                       </p>
                     </div>
-                  </div>
+                  </div> */}
                   {project.location && (
                     <div className="flex items-center gap-2">
                       <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -187,13 +188,6 @@ export default function ProjectDetailsPage() {
                       </div>
                     </div>
                   )}
-                  <div className="flex items-center gap-2">
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                    <div>
-                      <p className="text-sm text-muted-foreground">Manager</p>
-                      <p>Project Manager</p> {/* This should be replaced with actual data from API */}
-                    </div>
-                  </div>
                 </div>
               </div>
 

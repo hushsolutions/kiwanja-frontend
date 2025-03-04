@@ -261,7 +261,7 @@ export function EditProjectDialog({
               </div>
             </div>
 
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <Label>Team Members</Label>
               <div className="bg-muted p-4 rounded-lg">
                 <p className="text-sm text-muted-foreground">
@@ -275,7 +275,7 @@ export function EditProjectDialog({
                   Team member management will be available in a separate interface
                 </p>
               </div>
-            </div>
+            </div> */}
           </div>
 
           <DialogFooter>

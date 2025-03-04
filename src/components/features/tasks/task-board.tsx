@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -130,14 +131,14 @@ export function TaskBoard() {
                           {new Date(task.due_date).toLocaleDateString()}
                         </span>
                       </div>
-                      <div className="flex items-center gap-2">
+                      {/* <div className="flex items-center gap-2">
                         <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center">
                           <Users className="h-4 w-4 text-primary" />
                         </div>
                         <span className="text-sm">
                           {task.assignees?.length || 0}
                         </span>
-                      </div>
+                      </div> */}
                       <span
                         className={`text-xs px-2 py-1 rounded-full ${getStatusColor(
                           task.priority

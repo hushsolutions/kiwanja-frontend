@@ -1,7 +1,9 @@
+/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -19,7 +21,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Clock, Users, Edit } from "lucide-react";
+import { Clock, Users, Edit, Loader2 } from "lucide-react";
+import { useAppDispatch } from "@/redux/hooks";
+import { updateTask, addTaskComment, fetchTaskById } from "@/redux/thunks/taskThunk";
+import { formatDistanceToNow } from "date-fns";
+import api from "@/lib/utils/api";
 
 interface TaskDetailsProps {
   task: any; // Replace with proper type
@@ -28,16 +34,86 @@ interface TaskDetailsProps {
 }
 
 export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
+  const dispatch = useAppDispatch();
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [comments, setComments] = useState<any[]>([]);
+  const [commentsLoading, setCommentsLoading] = useState(false);
+  const [commentContent, setCommentContent] = useState("");
+  const [editedTask, setEditedTask] = useState({
+    title: task?.title || "",
+    description: task?.description || "",
+    status: task?.status || "pending",
+    priority: task?.priority || "medium",
+  });
+
+  // Fetch comments when the dialog opens
+  useEffect(() => {
+    if (open && task?.id) {
+      fetchComments();
+    }
+  }, [open, task?.id]);
+
+  const fetchComments = async () => {
+    if (!task?.id) return;
+    
+    try {
+      setCommentsLoading(true);
+      const response = await api.get(`/api/v1/tasks/${task.id}/comments`);
+      if (response.data) {
+        setComments(response.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch task comments:", error);
+    } finally {
+      setCommentsLoading(false);
+    }
+  };
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    // Add update logic here
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setLoading(false);
-    setIsEditing(false);
+    
+    try {
+      // Dispatch update task action
+      await dispatch(updateTask({
+        id: task.id,
+        ...editedTask
+      })).unwrap();
+      
+      // Refresh task data
+      await dispatch(fetchTaskById(task.id)).unwrap();
+      
+      setIsEditing(false);
+    } catch (error) {
+      console.error("Failed to update task:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddComment = async () => {
+    if (!commentContent.trim() || !task?.id) return;
+    
+    try {
+      setLoading(true);
+      
+      // Dispatch add comment action
+      await dispatch(addTaskComment({
+        taskId: task.id,
+        content: commentContent
+      })).unwrap();
+      
+      // Clear comment input
+      setCommentContent("");
+      
+      // Refresh comments
+      fetchComments();
+    } catch (error) {
+      console.error("Failed to add comment:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const getStatusColor = (status: string) => {
@@ -52,6 +128,14 @@ export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
     );
   };
 
+  const formatDate = (dateString: string) => {
+    try {
+      return formatDistanceToNow(new Date(dateString), { addSuffix: true });
+    } catch (e) {
+      return dateString;
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[600px]">
@@ -61,7 +145,18 @@ export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setIsEditing(!isEditing)}
+              onClick={() => {
+                if (!isEditing) {
+                  // Initialize edit form with current values
+                  setEditedTask({
+                    title: task?.title || "",
+                    description: task?.description || "",
+                    status: task?.status || "pending",
+                    priority: task?.priority || "medium",
+                  });
+                }
+                setIsEditing(!isEditing);
+              }}
             >
               <Edit className="h-4 w-4" />
             </Button>
@@ -70,17 +165,21 @@ export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
 
         {isEditing ? (
           <form onSubmit={handleUpdate} className="space-y-4 py-4">
-            {/* Edit form fields similar to create task dialog */}
             <div className="grid gap-4">
               <div className="space-y-2">
                 <label className="text-sm font-medium">Task Title</label>
-                <Input required defaultValue={task.title} />
+                <Input 
+                  required 
+                  value={editedTask.title} 
+                  onChange={(e) => setEditedTask({...editedTask, title: e.target.value})}
+                />
               </div>
 
               <div className="space-y-2">
                 <label className="text-sm font-medium">Description</label>
                 <Textarea
-                  defaultValue={task.description}
+                  value={editedTask.description}
+                  onChange={(e) => setEditedTask({...editedTask, description: e.target.value})}
                   className="min-h-[100px]"
                 />
               </div>
@@ -88,7 +187,10 @@ export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Status</label>
-                  <Select defaultValue={task.status}>
+                  <Select 
+                    value={editedTask.status}
+                    onValueChange={(value) => setEditedTask({...editedTask, status: value})}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -103,7 +205,10 @@ export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
 
                 <div className="space-y-2">
                   <label className="text-sm font-medium">Priority</label>
-                  <Select defaultValue={task.priority}>
+                  <Select 
+                    value={editedTask.priority}
+                    onValueChange={(value) => setEditedTask({...editedTask, priority: value})}
+                  >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
@@ -125,7 +230,14 @@ export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
                   Cancel
                 </Button>
                 <Button type="submit" disabled={loading}>
-                  {loading ? "Saving..." : "Save Changes"}
+                  {loading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save Changes"
+                  )}
                 </Button>
               </div>
             </div>
@@ -141,11 +253,15 @@ export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
             <div className="flex flex-wrap gap-4">
               <div className="flex items-center gap-2">
                 <Clock className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm">Due {task?.dueDate}</span>
+                <span className="text-sm">
+                  Due {task?.due_date ? new Date(task.due_date).toLocaleDateString() : "Not set"}
+                </span>
               </div>
               <div className="flex items-center gap-2">
                 <Users className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm">{task?.assignee?.name}</span>
+                <span className="text-sm">
+                  {task?.assignees?.length || 0} assignees
+                </span>
               </div>
               <span
                 className={`text-xs px-2 py-1 rounded-full capitalize ${getStatusColor(
@@ -160,30 +276,56 @@ export function TaskDetails({ task, open, onOpenChange }: TaskDetailsProps) {
             <Card className="p-4">
               <h4 className="font-medium mb-4">Comments</h4>
               <div className="space-y-4">
-                {task?.comments?.map((comment: any) => (
-                  <div key={comment.id} className="flex gap-4">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Users className="h-4 w-4 text-primary" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-sm">
-                          {comment.author}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {comment.time}
-                        </span>
-                      </div>
-                      <p className="text-sm mt-1">{comment.content}</p>
-                    </div>
+                {commentsLoading ? (
+                  <div className="flex justify-center py-4">
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   </div>
-                ))}
-                <div className="mt-4">
+                ) : comments.length > 0 ? (
+                  comments.map((comment) => (
+                    <div key={comment.id} className="flex gap-4">
+                      <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Users className="h-4 w-4 text-primary" />
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-medium text-sm">
+                            {comment.user_name}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {formatDate(comment.created_at)}
+                          </span>
+                        </div>
+                        <p className="text-sm mt-1">{comment.content}</p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground py-2">
+                    No comments yet. Be the first to comment!
+                  </p>
+                )}
+                
+                <div className="mt-6">
                   <Textarea
-                    placeholder="Add a comment..."
+                    placeholder="Add your comment..."
                     className="min-h-[80px]"
+                    value={commentContent}
+                    onChange={(e) => setCommentContent(e.target.value)}
                   />
-                  <Button className="mt-2">Add Comment</Button>
+                  <Button 
+                    className="mt-2" 
+                    onClick={handleAddComment}
+                    disabled={!commentContent.trim() || loading}
+                  >
+                    {loading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Adding...
+                      </>
+                    ) : (
+                      "Add Comment"
+                    )}
+                  </Button>
                 </div>
               </div>
             </Card>

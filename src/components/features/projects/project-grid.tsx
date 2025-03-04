@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import {
@@ -101,14 +102,14 @@ export function ProjectGrid() {
               </div>
 
               <div className="flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
+                {/* <div className="flex items-center gap-2">
                   <Clock className="h-4 w-4 text-muted-foreground" />
                   <span>{new Date(project.endDate || project.endDate).toLocaleDateString()}</span>
-                </div>
-                <div className="flex items-center gap-2">
+                </div> */}
+                {/* <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-muted-foreground" />
                   <span>{project.members?.length || 0}</span>
-                </div>
+                </div> */}
               </div>
 
               <div className="flex items-center gap-2 pt-2 border-t">
