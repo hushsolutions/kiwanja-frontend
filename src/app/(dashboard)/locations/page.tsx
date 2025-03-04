@@ -19,7 +19,6 @@ import { setLocationProject} from "@/redux/slices/locationFiltersSlice";
 import { selectLocationProject } from "@/redux/selectors/filtersSelectors";
 import { fetchProjects } from "@/redux/thunks/projectThunks";
 import { selectAllProjects } from "@/redux/selectors/projectSelectors";
-import { LocationProvider } from "@/contexts/LocationContext";
 import api from "@/lib/utils/api";
 
 export default function LocationsPage() {
@@ -79,7 +78,6 @@ export default function LocationsPage() {
   }, [selectedProject]);
 
   return (
-    <LocationProvider>
       <div className="space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -220,6 +218,5 @@ export default function LocationsPage() {
           selectedLocation={selectedLocation || undefined}
         />
       </div>
-    </LocationProvider>
-  );
+    );
 }

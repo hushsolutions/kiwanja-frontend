@@ -1,5 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 /* eslint-disable @typescript-eslint/no-explicit-any */
+"use client";
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NearbyStaff, GeofenceAlert } from '@/types/staff';
 
@@ -21,9 +22,6 @@ type WebSocketMessage = {
   timestamp?: string;
 };
 
-/**
- * Custom hook for managing real-time location data via WebSockets
- */
 export function useLocationWebsocket(
   filters: LocationFilters = {}
 ) {
@@ -103,13 +101,13 @@ export function useLocationWebsocket(
         
         // Attempt to reconnect after a delay if closure wasn't intentional
         // and not already trying to connect
-        if (event.code !== 1000) { // Normal closure
-          setTimeout(() => {
-            if (document.visibilityState !== 'hidden') {
-              connectWebSocket();
-            }
-          }, 3000);
-        }
+        // if (event.code !== 1000) { // Normal closure
+        //   setTimeout(() => {
+        //     if (document.visibilityState !== 'hidden') {
+        //       connectWebSocket();
+        //     }
+        //   }, 3000);
+        // }
       };
       
       socket.onerror = (event) => {
@@ -174,7 +172,7 @@ export function useLocationWebsocket(
       
     } catch (err) {
       console.error('Error setting up WebSocket:', err);
-      setError('Failed to connect to location service');
+      setError('Failed to connect to location service 2');
       connectingRef.current = false;
     }
   }, []); // Empty dependency array keeps this stable
@@ -183,14 +181,16 @@ export function useLocationWebsocket(
   useEffect(() => {
     connectWebSocket();
     
+    // TODO: uncomment this when ready for production
+
     // Clean up the WebSocket connection when the component unmounts
-    return () => {
-      console.log("unmounting websocket connection");
-      if (socketRef.current) {
-        socketRef.current.close();
-        socketRef.current = null;
-      }
-    };
+    // return () => {
+    //   console.log("unmounting websocket connection");
+    //   if (socketRef.current) {
+    //     socketRef.current.close();
+    //     socketRef.current = null;
+    //   }
+    // };
   }, []); // Empty dependency array ensures this runs only on mount/unmount
   
   // Handle visibility change to reconnect when tab becomes visible again
@@ -213,7 +213,27 @@ export function useLocationWebsocket(
     // If we have an active connection, send the filter update
     updateFilters(filters);
   }, [filters, updateFilters]);
-  
+
+  // hanlde online/offline status
+  useEffect(() => {
+    window.addEventListener('online', () => {
+      console.log('online');
+      setConnected(true);
+      setError(null);
+      // reconnect the websocket
+      connectWebSocket();
+    });
+    window.addEventListener('offline', () => {
+      console.log('offline');
+      setConnected(false);
+      // disconnect the websocket
+      if (socketRef.current) {
+        socketRef.current.close();
+        socketRef.current = null;
+      }
+    });
+  }, []);
+
   return {
     connected,
     staffLocations,
