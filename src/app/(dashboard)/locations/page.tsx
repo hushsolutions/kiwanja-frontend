@@ -56,7 +56,7 @@ export default function LocationsPage() {
             activeSites: response.data.active_sites || 0,
             onlineStaff: response.data.online_staff || 0,
             outOfZone: response.data.geofence_violations || 0,
-            newSites: response.data.new_sites || 2
+            newSites: response.data.new_sites || 0
           });
         }
       } catch (error) {
@@ -67,7 +67,7 @@ export default function LocationsPage() {
           activeSites: 6,
           onlineStaff: 15,
           outOfZone: 2,
-          newSites: 2
+          newSites: 0
         });
       } finally {
         setLoading(false);
