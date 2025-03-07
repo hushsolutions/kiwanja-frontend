@@ -1,46 +1,23 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable react/no-unescaped-entities */
+import { useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Users, AlertCircle, Settings } from "lucide-react";
+import { MapPin, Users, AlertCircle, Settings, Loader2, Plus } from "lucide-react";
+import { useAppSelector, useAppDispatch } from "@/redux/hooks";
+import { 
+  selectAllGeofences, 
+  selectGeofencesByProject,
+  selectGeofencesLoading 
+} from "@/redux/selectors/geofenceSelectors";
+import { fetchGeofences, updateGeofence } from "@/redux/thunks/geofenceThunks";
+import { toast } from "sonner";
 
 interface GeofenceManagerProps {
   projectId?: string;
+  onAddGeofence?: () => void;
 }
-
-// Mock data - replace with real data
-const geofences = [
-  {
-    id: "1",
-    name: "Site A - Work Zone",
-    type: "work_site",
-    radius: 500,
-    center: [51.505, -0.09],
-    activeStaff: 8,
-    alerts: 0,
-    status: "active",
-  },
-  {
-    id: "2",
-    name: "Site B - Restricted Area",
-    type: "restricted",
-    radius: 300,
-    center: [51.51, -0.1],
-    activeStaff: 4,
-    alerts: 2,
-    status: "active",
-  },
-  {
-    id: "3",
-    name: "Checkpoint Alpha",
-    type: "checkpoint",
-    radius: 200,
-    center: [51.515, -0.095],
-    activeStaff: 0,
-    alerts: 0,
-    status: "inactive",
-  },
-];
 
 const getGeofenceTypeColor = (type: string) => {
   const colors = {
@@ -51,7 +28,56 @@ const getGeofenceTypeColor = (type: string) => {
   return colors[type as keyof typeof colors] || "bg-gray-500/10 text-gray-500";
 };
 
-export function GeofenceManager({ projectId }: GeofenceManagerProps) {
+export function GeofenceManager({ projectId, onAddGeofence }: GeofenceManagerProps) {
+  const dispatch = useAppDispatch();
+  
+  // Get geofences from Redux
+  const allGeofences = useAppSelector(selectAllGeofences);
+  const geofences = useAppSelector(state => 
+    projectId && projectId !== "all" 
+      ? selectGeofencesByProject(state, projectId) 
+      : allGeofences
+  );
+  const loading = useAppSelector(selectGeofencesLoading);
+  
+  // Fetch geofences on component mount and when projectId changes
+  useEffect(() => {
+    dispatch(fetchGeofences({ 
+      project_id: projectId !== "all" ? projectId : undefined 
+    }));
+  }, [dispatch, projectId]);
+  
+  const handleViewGeofence = (geofenceId: string) => {
+    // Could be implemented to center map on this geofence
+    toast.info("View geofence", {
+      description: `Viewing geofence ${geofenceId}`
+    });
+  };
+  
+  const handleEditGeofence = (geofenceId: string) => {
+    // Could open an edit dialog
+    toast.info("Edit geofence", {
+      description: `Editing geofence ${geofenceId}`
+    });
+  };
+
+  const handleToggleGeofenceStatus = async (geofenceId: string, isActive: boolean) => {
+    try {
+      await dispatch(updateGeofence({ 
+        id: geofenceId, 
+        is_active: !isActive 
+      })).unwrap();
+      
+      toast.success(`Geofence ${isActive ? 'deactivated' : 'activated'}`, {
+        description: `Geofence status updated successfully`
+      });
+    } catch (error: any) {
+      toast.error("Failed to update geofence", {
+        description: error.message || "An unexpected error occurred"
+      });
+    }
+  };
+
   return (
     <Card className="h-full overflow-hidden">
       <div className="p-6">
@@ -69,93 +95,108 @@ export function GeofenceManager({ projectId }: GeofenceManagerProps) {
             <Button variant="outline" size="sm">
               Export
             </Button>
+            {onAddGeofence && (
+              <Button size="sm" onClick={onAddGeofence}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add New
+              </Button>
+            )}
           </div>
         </div>
 
-        <div className="space-y-4">
-          {geofences.map((geofence) => (
-            <Card key={geofence.id} className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`p-2 rounded-lg ${getGeofenceTypeColor(
-                      geofence.type,
-                    )}`}
-                  >
-                    <MapPin className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium">{geofence.name}</p>
-                      <Badge
-                        variant={
-                          geofence.status === "active" ? "default" : "secondary"
-                        }
-                        className="text-xs"
-                      >
-                        {geofence.status}
-                      </Badge>
+        {loading ? (
+          <div className="flex items-center justify-center h-40">
+            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          </div>
+        ) : geofences.length === 0 ? (
+          <div className="text-center py-8 border-2 border-dashed rounded-lg">
+            <MapPin className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+            <h3 className="font-medium mb-1">No Geofences</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              You haven't created any geofences yet.
+            </p>
+            {onAddGeofence && (
+              <Button size="sm" onClick={onAddGeofence}>
+                <Plus className="h-4 w-4 mr-2" />
+                Add Geofence
+              </Button>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {geofences.map((geofence) => (
+              <Card key={geofence.id} className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`p-2 rounded-lg ${getGeofenceTypeColor(
+                        geofence.type,
+                      )}`}
+                    >
+                      <MapPin className="h-5 w-5" />
                     </div>
-                    <div className="flex items-center gap-4 mt-1">
-                      <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                        <Users className="h-4 w-4" />
-                        <span>{geofence.activeStaff} active</span>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <p className="font-medium">{geofence.name}</p>
+                        <Badge
+                          variant={
+                            geofence.is_active ? "default" : "secondary"
+                          }
+                          className="text-xs cursor-pointer hover:opacity-80"
+                          onClick={() => handleToggleGeofenceStatus(geofence.id, geofence.is_active)}
+                        >
+                          {geofence.is_active ? "active" : "inactive"}
+                        </Badge>
                       </div>
-                      <div className="flex items-center gap-1 text-sm text-muted-foreground">
-                        <MapPin className="h-4 w-4" />
-                        <span>{geofence.radius}m radius</span>
-                      </div>
-                      {geofence.alerts > 0 && (
-                        <div className="flex items-center gap-1 text-sm text-red-500">
-                          <AlertCircle className="h-4 w-4" />
-                          <span>{geofence.alerts} alerts</span>
+                      <div className="flex items-center gap-4 mt-1">
+                        {geofence.current_occupants !== undefined && (
+                          <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                            <Users className="h-4 w-4" />
+                            <span>{geofence.current_occupants} active</span>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                          <MapPin className="h-4 w-4" />
+                          <span>{geofence.radius}m radius</span>
                         </div>
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                          <AlertCircle className="h-4 w-4" />
+                          <span>{geofence.alert_type.replace("_", " ")}</span>
+                        </div>
+                      </div>
+                      {geofence.description && (
+                        <p className="text-sm mt-2 text-muted-foreground">
+                          {geofence.description}
+                        </p>
                       )}
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    onClick={() => console.log("View geofence", geofence.id)}
-                  >
-                    <MapPin className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0"
-                    onClick={() => console.log("Edit geofence", geofence.id)}
-                  >
-                    <Settings className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-
-              {/* Activity Timeline */}
-              {geofence.alerts > 0 && (
-                <div className="mt-4 border-t pt-4">
-                  <div className="text-sm font-medium mb-2">Recent Alerts</div>
-                  <div className="space-y-2">
-                    {[...Array(geofence.alerts)].map((_, index) => (
-                      <div
-                        key={index}
-                        className="flex items-center gap-2 text-sm text-muted-foreground"
-                      >
-                        <div className="h-2 w-2 rounded-full bg-red-500" />
-                        <span>Staff member left zone</span>
-                        <span className="text-xs">2 mins ago</span>
-                      </div>
-                    ))}
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => handleViewGeofence(geofence.id)}
+                      title="View on map"
+                    >
+                      <MapPin className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 w-8 p-0"
+                      onClick={() => handleEditGeofence(geofence.id)}
+                      title="Edit geofence"
+                    >
+                      <Settings className="h-4 w-4" />
+                    </Button>
                   </div>
                 </div>
-              )}
-            </Card>
-          ))}
-        </div>
+              </Card>
+            ))}
+          </div>
+        )}
       </div>
     </Card>
   );

@@ -1,8 +1,7 @@
-// src/components/features/locations/create-geofence-dialog.tsx
-import { useEffect } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { useState, useEffect } from "react";
+import { useDispatch } from "react-redux";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,25 +21,12 @@ import {
 } from "@/components/ui/select";
 import { MapPin } from "lucide-react";
 import { Label } from "@/components/ui/label";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+// import { useToast } from "@/components/ui/use-toast";
+import { createGeofence } from "@/redux/thunks/geofenceThunks";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
-import { createGeofence } from "@/redux/thunks/locationThunks";
-import { selectLocationLoading, selectLocationError } from "@/redux/selectors/locationSelectors";
 import { selectAllProjects } from "@/redux/selectors/projectSelectors";
+import { GeofenceCreateData } from "@/types/geofence";
 import { fetchProjects } from "@/redux/thunks/projectThunks";
-import { GeofenceCreateData } from "@/types/location";
-
-// Form schema for validation
-const geofenceSchema = z.object({
-  name: z.string().min(1, "Name is required").max(100, "Name must be 100 characters or less"),
-  type: z.enum(["work_site", "restricted", "checkpoint"]),
-  description: z.string().optional(),
-  radius: z.coerce.number().min(50, "Radius must be at least 50 meters"),
-  alert_type: z.enum(["entry_exit", "entry", "exit", "none"]),
-  project_id: z.string().uuid("Please select a valid project"),
-});
-
-type GeofenceFormData = z.infer<typeof geofenceSchema>;
 
 interface CreateGeofenceDialogProps {
   open: boolean;
@@ -53,95 +39,132 @@ export function CreateGeofenceDialog({
   onOpenChange,
   selectedLocation,
 }: CreateGeofenceDialogProps) {
+  // const { toast } = useToast();
   const dispatch = useAppDispatch();
-  const loading = useAppSelector(selectLocationLoading);
-  const error = useAppSelector(selectLocationError);
   const projects = useAppSelector(selectAllProjects);
-
-  const {
-    register,
-    handleSubmit,
-    setValue,
-    formState: { errors },
-    reset,
-  } = useForm<GeofenceFormData>({
-    resolver: zodResolver(geofenceSchema),
-    defaultValues: {
-      type: "work_site",
-      alert_type: "entry_exit",
-      radius: 100,
-    },
+  const [loading, setLoading] = useState(false);
+  
+  const [formData, setFormData] = useState<Partial<GeofenceCreateData>>({
+    name: "",
+    description: "",
+    project_id: "",
+    type: "work_site",
+    radius: 100,
+    alert_type: "entry_exit",
+    coordinates: {
+      latitude: 0,
+      longitude: 0
+    }    
   });
 
-  // Fetch projects when dialog opens
+  // Load projects if they're not already loaded
   useEffect(() => {
-    if (open) {
+    if (projects.length === 0) {
       dispatch(fetchProjects({}));
     }
-  }, [dispatch, open]);
+  }, [dispatch, projects.length]);
 
-  // Reset form when dialog closes
+  // Update coordinates when selectedLocation changes
   useEffect(() => {
-    if (!open) {
-      reset();
+    if (selectedLocation) {
+      setFormData(prev => ({
+        ...prev,
+        coordinates: {
+          latitude: selectedLocation.lat,
+          longitude: selectedLocation.lng
+        }
+      }));
     }
-  }, [open, reset]);
+  }, [selectedLocation]);
 
-  const onSubmit = async (data: GeofenceFormData) => {
-    if (!selectedLocation) {
-      return; // Prevent submission without location
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement> | 
+    { target: { name: string; value: string | number } }
+  ) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSelectChange = (name: string, value: string) => {
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Validate form data
+    if (!formData.name || !formData.project_id || !formData.coordinates) {
+      alert("Missing required fields");
+      // toast({
+      //   title: "Missing required fields",
+      //   description: "Please fill out all required fields and select a location on the map.",
+      //   variant: "destructive"
+      // });
+      return;
     }
-
-    const geofenceData: GeofenceCreateData = {
-      ...data,
-      coordinates: {
-        latitude: selectedLocation.lat,
-        longitude: selectedLocation.lng,
-      },
-    };
-
+    
+    setLoading(true);
+    
     try {
-      await dispatch(createGeofence(geofenceData)).unwrap();
+      // Create geofence
+      await dispatch(createGeofence(formData as GeofenceCreateData)).unwrap();
+      
+      alert("Geofence created");
+      // toast({
+      //   title: "Geofence created",
+      //   description: "The geofence has been successfully created."
+      // });
+      
+      // Close dialog and reset form
       onOpenChange(false);
-    } catch (err) {
-      console.error("Failed to create geofence:", err);
+      setFormData({
+        name: "",
+        description: "",
+        project_id: "",
+        type: "work_site",
+        radius: 100,
+        alert_type: "entry_exit",
+      });
+    } catch (error: any) {
+      alert("Failed to create geofence");
+      // toast({
+      //   title: "Failed to create geofence",
+      //   description: error.message || "An unexpected error occurred",
+      //   variant: "destructive"
+      // });
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] z-[9999] overflow-y-auto" style={{ zIndex: 9999, position: "fixed" }}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Create New Geofence</DialogTitle>
           <DialogDescription>
             Define a new geofence area for your project site.
           </DialogDescription>
         </DialogHeader>
-        
-        {error && (
-          <Alert variant="destructive">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-        
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-4">
+        <form onSubmit={handleSubmit} className="space-y-6 py-4">
           <div className="grid gap-6">
             <div className="space-y-2">
               <Label>Geofence Name</Label>
               <Input 
-                {...register("name")} 
+                name="name"
+                value={formData.name || ""}
+                onChange={handleChange}
+                required 
                 placeholder="Enter geofence name" 
-                className={errors.name ? "border-destructive" : ""}
               />
-              {errors.name && (
-                <p className="text-sm text-destructive">{errors.name.message}</p>
-              )}
             </div>
 
             <div className="space-y-2">
               <Label>Description</Label>
               <Input 
-                {...register("description")} 
+                name="description"
+                value={formData.description || ""}
+                onChange={handleChange}
                 placeholder="Enter description" 
               />
             </div>
@@ -149,22 +172,20 @@ export function CreateGeofenceDialog({
             <div className="space-y-2">
               <Label>Project</Label>
               <Select 
-                onValueChange={(value) => setValue("project_id", value)}
+                value={formData.project_id?.toString() || ""} 
+                onValueChange={(value) => handleSelectChange("project_id", value)}
               >
-                <SelectTrigger className={errors.project_id ? "border-destructive" : ""}>
+                <SelectTrigger>
                   <SelectValue placeholder="Select project" />
                 </SelectTrigger>
-                <SelectContent >
-                  {projects.map((project) => (
+                <SelectContent>
+                  {projects.map(project => (
                     <SelectItem key={project.id} value={project.id}>
                       {project.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {errors.project_id && (
-                <p className="text-sm text-destructive">{errors.project_id.message}</p>
-              )}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -172,33 +193,28 @@ export function CreateGeofenceDialog({
                 <Label>Radius (meters)</Label>
                 <Input 
                   type="number" 
+                  name="radius"
+                  value={formData.radius || 100}
+                  onChange={handleChange}
                   placeholder="Enter radius" 
                   min="50" 
-                  {...register("radius")}
-                  className={errors.radius ? "border-destructive" : ""}
                 />
-                {errors.radius && (
-                  <p className="text-sm text-destructive">{errors.radius.message}</p>
-                )}
               </div>
               <div className="space-y-2">
                 <Label>Type</Label>
-                <Select
-                  defaultValue="work_site"
-                  onValueChange={(value) => setValue("type", value as "work_site" | "restricted" | "checkpoint")}
+                <Select 
+                  value={formData.type || "work_site"} 
+                  onValueChange={(value) => handleSelectChange("type", value)}
                 >
-                  <SelectTrigger className={errors.type ? "border-destructive" : ""}>
+                  <SelectTrigger>
                     <SelectValue placeholder="Select type" />
                   </SelectTrigger>
-                  <SelectContent >
+                  <SelectContent>
                     <SelectItem value="work_site">Work Site</SelectItem>
                     <SelectItem value="restricted">Restricted Area</SelectItem>
                     <SelectItem value="checkpoint">Checkpoint</SelectItem>
                   </SelectContent>
                 </Select>
-                {errors.type && (
-                  <p className="text-sm text-destructive">{errors.type.message}</p>
-                )}
               </div>
             </div>
 
@@ -229,23 +245,20 @@ export function CreateGeofenceDialog({
 
             <div className="space-y-2">
               <Label>Alert Settings</Label>
-              <Select
-                defaultValue="entry_exit"
-                onValueChange={(value) => setValue("alert_type", value as "entry_exit" | "entry" | "exit" | "none")}
+              <Select 
+                value={formData.alert_type || "entry_exit"} 
+                onValueChange={(value) => handleSelectChange("alert_type", value)}
               >
-                <SelectTrigger className={errors.alert_type ? "border-destructive" : ""}>
+                <SelectTrigger>
                   <SelectValue placeholder="Select alert type" />
                 </SelectTrigger>
-                <SelectContent >
+                <SelectContent>
                   <SelectItem value="entry_exit">Entry & Exit</SelectItem>
                   <SelectItem value="entry">Entry Only</SelectItem>
                   <SelectItem value="exit">Exit Only</SelectItem>
                   <SelectItem value="none">No Alerts</SelectItem>
                 </SelectContent>
               </Select>
-              {errors.alert_type && (
-                <p className="text-sm text-destructive">{errors.alert_type.message}</p>
-              )}
             </div>
           </div>
 
@@ -254,14 +267,10 @@ export function CreateGeofenceDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              disabled={loading}
             >
               Cancel
             </Button>
-            <Button 
-              type="submit" 
-              disabled={loading || !selectedLocation}
-            >
+            <Button type="submit" disabled={loading}>
               {loading ? "Creating..." : "Create Geofence"}
             </Button>
           </DialogFooter>

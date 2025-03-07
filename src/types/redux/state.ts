@@ -6,6 +6,7 @@ import { Task } from "@/types/task";
 import { ProjectFilters, StaffFilters, TaskFilters } from "../filters";
 import { LocationFilters } from "../filters";
 import { GeofenceResponse } from "../location";
+import { GeofenceState } from "../geofence";
 
 export interface RootState {
   auth: AuthState;
@@ -73,4 +74,5 @@ export interface RootState {
   tasks: TaskState;
   ui: UIState;
   location: LocationState;
+  geofences: GeofenceState;
 }
