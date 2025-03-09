@@ -126,13 +126,13 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
       };
       
       socket.onmessage = (event) => {
-        console.log('onmessage event:====>>>', event);
+        // console.log('onmessage event:====>>>', event);
         try {
           const message: WebSocketMessage = JSON.parse(event.data);
-          console.log('The message:====>>>', message);
+          // console.log('The message:====>>>', message);
           switch (message.type) {
             case 'initial_locations':
-              console.log('initial_locations', message);
+              // console.log('initial_locations', message);
               if (message.locations) {
                 setStaffLocations(message.locations);
               }
@@ -142,7 +142,7 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
               break;
               
             case 'location_update':
-              console.log('location_update', message);
+              console.log('location_update >>>>>>>>>>>>>>>', message);
               if (message.staff_id && message.location) {
                 setStaffLocations(prevLocations => {
                   const index = prevLocations.findIndex(loc => loc.staff_id === message.staff_id);

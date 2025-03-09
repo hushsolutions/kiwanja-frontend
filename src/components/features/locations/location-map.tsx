@@ -137,8 +137,9 @@ export function LocationMap({
                   }`}
                   onClick={() => {
                     setSelectedStaff(staff.staff_id);
-                    if (map && staff.location) {
-                      map.setView(
+                    if (staff.location) {
+                      console.log('staff', staff);
+                      map?.setView(
                         [staff.location.latitude, staff.location.longitude], 
                         16
                       );
