@@ -129,17 +129,17 @@ export function LocationMap({
             ) : (
               staffLocations.map((staff) => (
                 <div
-                  key={staff.id}
+                  key={staff.staff_id}
                   className={`p-3 rounded-lg cursor-pointer transition-colors border ${
-                    selectedStaff === staff.id
+                    selectedStaff === staff.staff_id
                       ? "bg-primary/10 border-primary"
                       : "hover:bg-accent"
                   }`}
                   onClick={() => {
-                    setSelectedStaff(staff.id);
-                    if (map && staff.current_location) {
+                    setSelectedStaff(staff.staff_id);
+                    if (map && staff.location) {
                       map.setView(
-                        [staff.current_location.latitude, staff.current_location.longitude], 
+                        [staff.location.latitude, staff.location.longitude], 
                         16
                       );
                     }
@@ -158,7 +158,7 @@ export function LocationMap({
                   </div>
                   <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                     <Clock className="h-3 w-3" />
-                    <span>{formatLastUpdate(staff.last_update)}</span>
+                    <span>{formatLastUpdate(staff.updated_at)}</span>
                   </div>
                 </div>
               ))
@@ -239,10 +239,10 @@ export function LocationMap({
 
         {/* Staff Markers */}
         {staffLocations.map((staff) => (
-          staff.current_location && (
+          staff.location && (
             <Marker
-              key={staff.id}
-              position={[staff.current_location.latitude, staff.current_location.longitude]}
+              key={staff.staff_id}
+              position={[staff.location.latitude, staff.location.longitude]}
               icon={L.divIcon({
                 className: "bg-transparent",
                 html: `
@@ -265,11 +265,11 @@ export function LocationMap({
               <Popup>
                 <div className="p-2">
                   <h3 className="font-medium">{staff.name}</h3>
-                  <p className="text-sm text-muted-foreground">{staff.department || "Field Staff"}</p>
+                  <p className="text-sm text-muted-foreground">{ "Field Staff"}</p>
                   <div className="flex items-center gap-2 mt-2">
                     <Clock className="h-4 w-4" />
                     <span className="text-sm">
-                      Last update: {formatLastUpdate(staff.last_update)}
+                      Last update: {formatLastUpdate(staff.updated_at)}
                     </span>
                   </div>
                   <Button className="w-full mt-2" size="sm">

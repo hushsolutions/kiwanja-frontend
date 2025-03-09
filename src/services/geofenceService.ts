@@ -37,6 +37,10 @@ export const geofenceService = {
         ...restData,
         latitude: coordinates.latitude,
         longitude: coordinates.longitude,
+        coordinates: {
+          latitude: coordinates.latitude,
+          longitude: coordinates.longitude
+        }
       };
       
       console.log("Creating geofence with payload:", payload);

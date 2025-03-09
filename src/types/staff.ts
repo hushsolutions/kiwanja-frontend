@@ -19,11 +19,10 @@ export interface Staff {
 export interface StaffLocation {
   latitude: number;
   longitude: number;
-  accuracy?: number;
-  accuracy_level?: "HIGH" | "MEDIUM" | "LOW";
-  timestamp: string;
-  battery_level?: number;
-  is_moving?: boolean;
+  accuracy: number;
+  accuracy_level: "HIGH" | "MEDIUM" | "LOW" | string;
+  battery_level: number;
+  is_moving: boolean;
 }
 
 // Staff attendance record
@@ -62,15 +61,14 @@ export interface StaffStats {
 
 // Nearby staff interface
 export interface NearbyStaff {
-  id: string;
+  staff_id: string;
+  user_id: string;
   name: string;
-  position: [number, number]; // Add this
+  location: StaffLocation;
   status: string;
-  lastUpdate: string;
-  task?: string; // Add this
-  batteryLevel?: number; // Add this
-  current_location?: any; // Keep this if it exists
-  last_update?: string; // Keep this if it exists
+  project_id: string | null;
+  // ISO 8601 timestamp string
+  updated_at: string;
 }
 
 // Geofence alert interface

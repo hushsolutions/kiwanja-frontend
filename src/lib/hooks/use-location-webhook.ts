@@ -1,11 +1,11 @@
-/* eslint-disable react-hooks/exhaustive-deps */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-"use client";
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { NearbyStaff, GeofenceAlert } from '@/types/staff';
 
 type LocationFilters = {
   projectId?: string;
+  token?: string;
   latitude?: number;
   longitude?: number;
   radius?: number;
@@ -22,9 +22,7 @@ type WebSocketMessage = {
   timestamp?: string;
 };
 
-export function useLocationWebsocket(
-  filters: LocationFilters = {}
-) {
+export function useLocationWebsocket(filters: LocationFilters = {}) {
   const [connected, setConnected] = useState(false);
   const [staffLocations, setStaffLocations] = useState<NearbyStaff[]>([]);
   const [alerts, setAlerts] = useState<GeofenceAlert[]>([]);
@@ -32,7 +30,7 @@ export function useLocationWebsocket(
   
   const socketRef = useRef<WebSocket | null>(null);
   const filtersRef = useRef(filters);
-  const connectingRef = useRef(false); // Flag to track connection attempts
+  const connectingRef = useRef(false);
   
   // Update filters ref when filters change
   useEffect(() => {
@@ -48,7 +46,7 @@ export function useLocationWebsocket(
     }
   }, []);
   
-  // Connect to the WebSocket - defined outside useEffect to avoid recreation
+  // Connect to the WebSocket
   const connectWebSocket = useCallback(() => {
     // Avoid multiple connection attempts in progress
     if (connectingRef.current) return;
@@ -62,27 +60,39 @@ export function useLocationWebsocket(
       }
       
       // Build query parameters for the WebSocket URL
-      const queryParams = new URLSearchParams();
+      const params = new URLSearchParams();
+      
+      // Only add parameters that are defined
+      if (filtersRef.current.token) {
+        params.append('token', filtersRef.current.token);
+      }
       if (filtersRef.current.projectId) {
-        queryParams.append('project_id', filtersRef.current.projectId);
+        params.append('project_id', filtersRef.current.projectId);
       }
       if (filtersRef.current.latitude !== undefined && 
-          filtersRef.current.longitude !== undefined && 
-          filtersRef.current.radius !== undefined) {
-        queryParams.append('latitude', filtersRef.current.latitude.toString());
-        queryParams.append('longitude', filtersRef.current.longitude.toString());
-        queryParams.append('radius', filtersRef.current.radius.toString());
+          filtersRef.current.longitude !== undefined) {
+        params.append('latitude', filtersRef.current.latitude.toString());
+        params.append('longitude', filtersRef.current.longitude.toString());
+      }
+      if (filtersRef.current.radius !== undefined) {
+        params.append('radius', filtersRef.current.radius.toString());
       }
       if (filtersRef.current.status) {
-        queryParams.append('status', filtersRef.current.status);
+        params.append('status', filtersRef.current.status);
       }
+
+      // get token from local storage
+      const token = localStorage.getItem('token');
       
       // Create the WebSocket connection
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
       const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsBaseUrl = apiUrl.replace(/^https?:\/\//, '');
       
-      const wsUrl = `${wsProtocol}//${wsBaseUrl}/api/v1/ws/map/viewer?${queryParams.toString()}`;
+      const queryString = params.toString();
+      const wsUrl = `${wsProtocol}//${wsBaseUrl}/api/v1/ws/map/viewer?token=${token}`;
+      console.log('WebSocket URL:', wsUrl);
+      
       const socket = new WebSocket(wsUrl);
       
       // Setup event handlers
@@ -100,14 +110,13 @@ export function useLocationWebsocket(
         connectingRef.current = false;
         
         // Attempt to reconnect after a delay if closure wasn't intentional
-        // and not already trying to connect
-        // if (event.code !== 1000) { // Normal closure
-        //   setTimeout(() => {
-        //     if (document.visibilityState !== 'hidden') {
-        //       connectWebSocket();
-        //     }
-        //   }, 3000);
-        // }
+        if (event.code !== 1000) { // Normal closure
+          setTimeout(() => {
+            if (document.visibilityState !== 'hidden') {
+              connectWebSocket();
+            }
+          }, 3000);
+        }
       };
       
       socket.onerror = (event) => {
@@ -117,11 +126,13 @@ export function useLocationWebsocket(
       };
       
       socket.onmessage = (event) => {
+        console.log('onmessage event:====>>>', event);
         try {
           const message: WebSocketMessage = JSON.parse(event.data);
-          
+          console.log('The message:====>>>', message);
           switch (message.type) {
             case 'initial_locations':
+              console.log('initial_locations', message);
               if (message.locations) {
                 setStaffLocations(message.locations);
               }
@@ -131,23 +142,20 @@ export function useLocationWebsocket(
               break;
               
             case 'location_update':
+              console.log('location_update', message);
               if (message.staff_id && message.location) {
                 setStaffLocations(prevLocations => {
-                  // Find if we already have this staff member
-                  const index = prevLocations.findIndex(loc => loc.id === message.staff_id);
+                  const index = prevLocations.findIndex(loc => loc.staff_id === message.staff_id);
                   
                   if (index >= 0) {
-                    // Update existing location
                     const updatedLocations = [...prevLocations];
                     updatedLocations[index] = {
                       ...updatedLocations[index],
-                      current_location: message.location,
-                      last_update: message.timestamp || new Date().toISOString()
+                      location: message.location,
+                      updated_at: message.timestamp || new Date().toISOString()
                     };
                     return updatedLocations;
                   } else {
-                    // We don't have enough information to add a new staff location
-                    // The server should send complete staff data in initial_locations
                     return prevLocations;
                   }
                 });
@@ -172,26 +180,24 @@ export function useLocationWebsocket(
       
     } catch (err) {
       console.error('Error setting up WebSocket:', err);
-      setError('Failed to connect to location service 2');
+      setError('Failed to connect to location service');
       connectingRef.current = false;
     }
-  }, []); // Empty dependency array keeps this stable
+  }, []);
   
-  // Connect when the component mounts - only once
+  // Connect when the component mounts
   useEffect(() => {
     connectWebSocket();
     
-    // TODO: uncomment this when ready for production
-
     // Clean up the WebSocket connection when the component unmounts
-    // return () => {
-    //   console.log("unmounting websocket connection");
-    //   if (socketRef.current) {
-    //     socketRef.current.close();
-    //     socketRef.current = null;
-    //   }
-    // };
-  }, []); // Empty dependency array ensures this runs only on mount/unmount
+    return () => {
+      console.log("Cleaning up websocket connection");
+      if (socketRef.current) {
+        socketRef.current.close();
+        socketRef.current = null;
+      }
+    };
+  }, [connectWebSocket]);
   
   // Handle visibility change to reconnect when tab becomes visible again
   useEffect(() => {
@@ -214,25 +220,30 @@ export function useLocationWebsocket(
     updateFilters(filters);
   }, [filters, updateFilters]);
 
-  // hanlde online/offline status
+  // Handle online/offline status
   useEffect(() => {
-    window.addEventListener('online', () => {
-      console.log('online');
-      setConnected(true);
-      setError(null);
-      // reconnect the websocket
+    const handleOnline = () => {
+      console.log('Online - reconnecting websocket');
       connectWebSocket();
-    });
-    window.addEventListener('offline', () => {
-      console.log('offline');
-      setConnected(false);
-      // disconnect the websocket
+    };
+    
+    const handleOffline = () => {
+      console.log('Offline - closing websocket');
       if (socketRef.current) {
         socketRef.current.close();
         socketRef.current = null;
       }
-    });
-  }, []);
+      setConnected(false);
+    };
+    
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [connectWebSocket]);
 
   return {
     connected,

@@ -52,8 +52,8 @@ export function CreateGeofenceDialog({
     radius: 100,
     alert_type: "entry_exit",
     coordinates: {
-      latitude: 0,
-      longitude: 0
+      latitude: selectedLocation?.lat || 0,
+      longitude: selectedLocation?.lng || 0
     }    
   });
 
