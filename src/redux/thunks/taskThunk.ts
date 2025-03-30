@@ -13,6 +13,7 @@ import {
   updateTask as updateTaskInStore,
   removeTask 
 } from "@/redux/slices/tasksSlice";
+import api from "@/lib/utils/api";
 
 export const fetchTasks = createAsyncThunk(
   "tasks/fetchTasks",
@@ -189,3 +190,23 @@ export const bulkUpdateTaskStatus = createAsyncThunk(
     }
   }
 );
+
+export const completeTask = createAsyncThunk(
+  'tasks/complete',
+  async ({ taskId, formData }: { taskId: string, formData: FormData }, { rejectWithValue }) => {
+    try {
+        const response = await api.post(`/api/v1/tasks/${taskId}/complete`, formData, {
+          headers: {
+            'Content-Type': 'multipart/form-data',
+          },
+        });
+        return response.data;
+      } catch (error: unknown) {
+        if (error instanceof Error && 'response' in error) {
+          const axiosError = error as { response?: { data: unknown } };
+          return rejectWithValue(axiosError.response?.data || 'Failed to complete task');
+        }
+        return rejectWithValue('Failed to complete task');
+      }
+    }
+  );

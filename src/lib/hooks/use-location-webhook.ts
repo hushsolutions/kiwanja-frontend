@@ -31,6 +31,9 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
   const socketRef = useRef<WebSocket | null>(null);
   const filtersRef = useRef(filters);
   const connectingRef = useRef(false);
+  const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const reconnectAttemptsRef = useRef(0);
+  const MAX_RECONNECT_ATTEMPTS = 5;
   
   // Update filters ref when filters change
   useEffect(() => {
@@ -46,8 +49,14 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
     }
   }, []);
   
-  // Connect to the WebSocket
+  // Connect to the WebSocket with exponential backoff
   const connectWebSocket = useCallback(() => {
+    // Clear any existing reconnect timeouts
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
+      reconnectTimeoutRef.current = null;
+    }
+    
     // Avoid multiple connection attempts in progress
     if (connectingRef.current) return;
     connectingRef.current = true;
@@ -81,8 +90,8 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
         params.append('status', filtersRef.current.status);
       }
 
-      // get token from local storage
-      const token = localStorage.getItem('token');
+      // Get token from local storage - handle null case
+      const token = localStorage.getItem('token') || '';
       
       // Create the WebSocket connection
       const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
@@ -90,32 +99,40 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
       const wsBaseUrl = apiUrl.replace(/^https?:\/\//, '');
       
       const queryString = params.toString();
-      const wsUrl = `${wsProtocol}//${wsBaseUrl}/api/v1/ws/map/viewer?token=${token}`;
-      console.log('WebSocket URL:', wsUrl);
+      // Add token to URL 
+      const wsUrl = `${wsProtocol}//${wsBaseUrl}/api/v1/ws/map/viewer?token=${encodeURIComponent(token)}`;
       
+      // Create socket with timeout
       const socket = new WebSocket(wsUrl);
+      
+      // Set connection timeout
+      const connectionTimeout = setTimeout(() => {
+        if (socket && socket.readyState !== WebSocket.OPEN) {
+          setError('Connection timeout - server not responding');
+          socket.close();
+          connectingRef.current = false;
+          handleReconnect();
+        }
+      }, 8000); // 8 second timeout
       
       // Setup event handlers
       socket.onopen = () => {
-        console.log('WebSocket connection established');
+        clearTimeout(connectionTimeout);
         setConnected(true);
         setError(null);
         connectingRef.current = false;
+        reconnectAttemptsRef.current = 0; // Reset reconnect attempts on successful connection
       };
       
       socket.onclose = (event) => {
-        console.log('WebSocket connection closed', event);
+        clearTimeout(connectionTimeout);
         setConnected(false);
         socketRef.current = null;
         connectingRef.current = false;
         
-        // Attempt to reconnect after a delay if closure wasn't intentional
-        if (event.code !== 1000) { // Normal closure
-          setTimeout(() => {
-            if (document.visibilityState !== 'hidden') {
-              connectWebSocket();
-            }
-          }, 3000);
+        // Don't attempt to reconnect if closed normally
+        if (event.code !== 1000) {
+          handleReconnect();
         }
       };
       
@@ -123,16 +140,22 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
         console.error('WebSocket error:', event);
         setError('Failed to connect to location service');
         connectingRef.current = false;
+        
+        // Close and clean up socket on error
+        if (socket && socket.readyState !== WebSocket.CLOSED) {
+          socket.close();
+        }
+        
+        // Attempt reconnection after error
+        handleReconnect();
       };
       
       socket.onmessage = (event) => {
-        // console.log('onmessage event:====>>>', event);
         try {
           const message: WebSocketMessage = JSON.parse(event.data);
-          // console.log('The message:====>>>', message);
+          
           switch (message.type) {
             case 'initial_locations':
-              // console.log('initial_locations', message);
               if (message.locations) {
                 setStaffLocations(message.locations);
               }
@@ -142,7 +165,7 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
               break;
               
             case 'location_update':
-              console.log('location_update >>>>>>>>>>>>>>>', message);
+              // Real-time location update
               if (message.staff_id && message.location) {
                 setStaffLocations(prevLocations => {
                   const index = prevLocations.findIndex(loc => loc.staff_id === message.staff_id);
@@ -164,7 +187,11 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
               
             case 'geofence_alert':
               if (message.alert) {
-                setAlerts(prevAlerts => [message.alert as GeofenceAlert, ...prevAlerts]);
+                setAlerts(prevAlerts => {
+                  // Limit alerts to 50 to avoid memory issues
+                  const newAlerts = [message.alert as GeofenceAlert, ...prevAlerts];
+                  return newAlerts.slice(0, 50);
+                });
               }
               break;
               
@@ -182,8 +209,26 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
       console.error('Error setting up WebSocket:', err);
       setError('Failed to connect to location service');
       connectingRef.current = false;
+      handleReconnect();
     }
   }, []);
+  
+  // Handle reconnection with exponential backoff
+  const handleReconnect = useCallback(() => {
+    if (reconnectAttemptsRef.current >= MAX_RECONNECT_ATTEMPTS) {
+      setError(`Connection failed after ${MAX_RECONNECT_ATTEMPTS} attempts. Please refresh the page.`);
+      return;
+    }
+    
+    reconnectAttemptsRef.current += 1;
+    const delay = Math.min(1000 * Math.pow(2, reconnectAttemptsRef.current), 30000); // Max 30 seconds
+    
+    reconnectTimeoutRef.current = setTimeout(() => {
+      if (document.visibilityState !== 'hidden') {
+        connectWebSocket();
+      }
+    }, delay);
+  }, [connectWebSocket]);
   
   // Connect when the component mounts
   useEffect(() => {
@@ -191,10 +236,16 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
     
     // Clean up the WebSocket connection when the component unmounts
     return () => {
-      console.log("Cleaning up websocket connection");
+      // Cleanup websocket connection
       if (socketRef.current) {
         socketRef.current.close();
         socketRef.current = null;
+      }
+      
+      // Clear any reconnect timeouts
+      if (reconnectTimeoutRef.current) {
+        clearTimeout(reconnectTimeoutRef.current);
+        reconnectTimeoutRef.current = null;
       }
     };
   }, [connectWebSocket]);
@@ -223,12 +274,12 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
   // Handle online/offline status
   useEffect(() => {
     const handleOnline = () => {
-      console.log('Online - reconnecting websocket');
+      // Online - reconnect websocket
       connectWebSocket();
     };
     
     const handleOffline = () => {
-      console.log('Offline - closing websocket');
+      // Offline - close websocket
       if (socketRef.current) {
         socketRef.current.close();
         socketRef.current = null;
@@ -250,6 +301,7 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
     staffLocations,
     alerts,
     error,
-    updateFilters
+    updateFilters,
+    reconnect: connectWebSocket // Expose reconnect method
   };
 }

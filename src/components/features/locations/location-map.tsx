@@ -58,7 +58,7 @@ export function LocationMap({
   );
   
   // Connect to WebSocket for real-time location updates
-  const { staffLocations, connected, error } = useLocationWebsocket({
+  const { staffLocations, connected, error, reconnect } = useLocationWebsocket({
     projectId: projectId !== "all" ? projectId : undefined,
   });
 
@@ -80,7 +80,6 @@ export function LocationMap({
   }, [error]);
 
   useEffect(() => {
-    console.log("Map instance:", map);
     if (map) {
       // Center map on default location
       map.setView([DEFAULT_CENTER[0], DEFAULT_CENTER[1]], 13);
@@ -118,9 +117,26 @@ export function LocationMap({
           <h3 className="font-semibold mb-2">Staff in Field</h3>
           <div className="space-y-2">
             {!connected ? (
-              <div className="flex items-center justify-center p-4">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground mr-2" />
-                <span className="text-sm text-muted-foreground">Connecting...</span>
+              <div className="flex flex-col items-center justify-center p-4 space-y-2">
+                <div className="flex items-center">
+                  <Loader2 className="h-5 w-5 animate-spin text-muted-foreground mr-2" />
+                  <span className="text-sm text-muted-foreground">Connecting to location service...</span>
+                </div>
+                {error && (
+                  <div className="text-xs text-destructive">
+                    {error}
+                  </div>
+                )}
+                {error && (
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={() => reconnect && reconnect()}
+                    className="mt-2"
+                  >
+                    Retry Connection
+                  </Button>
+                )}
               </div>
             ) : staffLocations.length === 0 ? (
               <div className="text-sm text-muted-foreground p-3">
@@ -138,7 +154,7 @@ export function LocationMap({
                   onClick={() => {
                     setSelectedStaff(staff.staff_id);
                     if (staff.location) {
-                      console.log('staff', staff);
+                      // Center map on staff location
                       map?.setView(
                         [staff.location.latitude, staff.location.longitude], 
                         16
@@ -183,7 +199,16 @@ export function LocationMap({
       {error && (
         <div className="absolute top-4 right-4 z-10 bg-destructive/90 text-destructive-foreground p-4 rounded-lg border shadow-lg">
           <p className="text-sm font-medium">Connection Error</p>
-          <p className="text-xs">{error}</p>
+          <p className="text-xs mb-2">{error}</p>
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => reconnect && reconnect()}
+            className="bg-background/20 hover:bg-background/40 text-white"
+          >
+            <Loader2 className="h-3 w-3 mr-1" />
+            Retry Connection
+          </Button>
         </div>
       )}
 
@@ -193,7 +218,7 @@ export function LocationMap({
         zoom={13}
         className="h-full w-full"
         style={{ zIndex: 0 }}
-        whenCreated={setMap}
+        ref={setMap}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

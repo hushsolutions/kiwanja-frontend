@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 import { Task } from "@/types/task";
 import { TaskState } from "@/types/redux/state";
+import { completeTask } from "../thunks/taskThunk";
 
 const initialState: TaskState = {
   tasks: [],
@@ -88,6 +89,27 @@ const tasksSlice = createSlice({
       state.loading = false;
       state.error = null;
     },
+  },
+  extraReducers: (builder) => {
+    builder
+    .addCase(completeTask.pending, (state) => {
+      state.loading = true;
+      state.error = null;
+    })
+    .addCase(completeTask.fulfilled, (state, action) => {
+      state.loading = false;
+      state.tasks = state.tasks.map(task => 
+        task.id === action.payload.id ? action.payload : task
+      );
+      // If the current task is the one being completed, update it
+      if (state.currentTask && state.currentTask.id === action.payload.id) {
+        state.currentTask = action.payload;
+      }
+    })
+    .addCase(completeTask.rejected, (state, action) => {
+      state.loading = false;
+      state.error = action.payload as string;
+    });
   },
 });
 

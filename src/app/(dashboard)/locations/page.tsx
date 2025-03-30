@@ -31,10 +31,23 @@ export default function LocationsPage() {
   const [selectedView, setSelectedView] = useState<"map" | "list" | "geofences">("map");
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
   
-  // Get staff count from websocket connection
-  const { staffLocations, alerts, connected } = useLocationWebsocket({
+  // Get staff count from websocket connection with error handling
+  const { staffLocations, alerts, connected, error, reconnect } = useLocationWebsocket({
     projectId: selectedProject !== "all" ? selectedProject : undefined,
   });
+  
+  // Show websocket connection errors
+  useEffect(() => {
+    if (error) {
+      toast.error("Location service connection issue", {
+        description: error,
+        action: {
+          label: "Retry",
+          onClick: () => reconnect()
+        }
+      });
+    }
+  }, [error, reconnect]);
 
   // Fetch projects on component mount
   useEffect(() => {
@@ -135,9 +148,22 @@ export default function LocationsPage() {
             </span>
           </div>
           <p className="text-2xl font-bold">{staffLocations.length}</p>
-          <p className="text-xs text-muted-foreground">
-            {connected ? "Live tracking" : "Connecting..."}
-          </p>
+          <div className="flex items-center gap-1">
+            <p className={`text-xs ${connected ? "text-green-500" : error ? "text-red-500" : "text-yellow-500"}`}>
+              {connected ? "Live tracking" : error ? "Connection error" : "Connecting..."}
+            </p>
+            {error && (
+              <button 
+                onClick={() => reconnect()} 
+                className="text-xs text-blue-500 hover:text-blue-700 underline"
+              >
+                Retry
+              </button>
+            )}
+            {!connected && !error && (
+              <Loader2 className="h-3 w-3 animate-spin text-yellow-500" />
+            )}
+          </div>
         </Card>
 
         <Card className="bg-card rounded-lg p-4 space-y-1">
