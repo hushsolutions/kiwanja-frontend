@@ -29,9 +29,10 @@ export function filterTasks(tasks: Task[], filters: TaskFilters) {
 
     // Assignee filter
     if (
-      filters.assignee !== "all" &&
-      !task.assignedTo.includes(filters.assignee)
-    ) {
+      filters.assignee !== "all"
+      //  && task.assignedTo.includes(filters.assignee)
+    ) 
+    {
       return false;
     }
 

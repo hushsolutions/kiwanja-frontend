@@ -188,7 +188,7 @@ export function StaffGrid() {
                     <MapPin className="h-4 w-4 text-muted-foreground" />
                     <span>
                       Last seen:{" "}
-                      {new Date(member.current_location.timestamp).toLocaleTimeString()}
+                      {new Date(member.current_location.timestamp ?? "").toLocaleTimeString()}
                     </span>
                   </div>
                 )}

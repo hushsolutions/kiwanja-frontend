@@ -1,7 +1,7 @@
 import { Task } from "@/types/task";
 
 export const mockTasks: Task[] = [
-  {
+ /*  {
     id: "1",
     projectId: "1",
     title: "Initial Site Survey",
@@ -60,5 +60,5 @@ export const mockTasks: Task[] = [
     assignedTo: ["1", "5"],
     createdAt: "2024-02-20T09:15:00Z",
     updatedAt: "2024-02-20T09:15:00Z",
-  },
+  }, */
 ];

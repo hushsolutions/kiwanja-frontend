@@ -17,6 +17,7 @@ import { toast } from "sonner";
 interface GeofenceManagerProps {
   projectId?: string;
   onAddGeofence?: () => void;
+  userRole?: "admin" | "project_manager" | "field_staff";  // <-- Add userRole
 }
 
 const getGeofenceTypeColor = (type: string) => {

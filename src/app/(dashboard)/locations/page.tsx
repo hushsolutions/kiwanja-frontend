@@ -27,6 +27,7 @@ import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
 import { fetchLocationStats } from "@/hooks/fetch-location-stats";
 import { User } from "@/types/auth";
+import { ProjectFiltersParams } from "@/types/project";
 
 export default function LocationsPage() {
   const dispatch = useAppDispatch();
@@ -75,7 +76,7 @@ export default function LocationsPage() {
   // Load projects based on user role
   useEffect(() => {
     const projectFilters = userRoleBasedFilters(currentUser);
-    dispatch(fetchProjects(projectFilters));
+    dispatch(fetchProjects(projectFilters as ProjectFiltersParams));
   }, [dispatch, currentUser]);
 
   // Filter projects based on user role
@@ -270,7 +271,7 @@ export default function LocationsPage() {
             projectId={selectedProject} 
             onLocationSelect={handleLocationSelect}
             isSelectingLocation={createGeofenceOpen}
-            userRole={currentUser?.role}
+            userRole={currentUser?.role ?? "field_staff"}
             userId={currentUser?.id}
           />
         ) : selectedView === "list" ? (

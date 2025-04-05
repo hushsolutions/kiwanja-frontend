@@ -205,7 +205,7 @@ export function StaffList() {
                     <div className="flex items-center gap-2 text-sm">
                       <MapPin className="h-4 w-4 text-muted-foreground" />
                       <span>
-                        Last seen: {new Date(member.current_location.timestamp).toLocaleTimeString()}
+                        Last seen: {member.current_location.timestamp ? new Date(member.current_location.timestamp).toLocaleTimeString() : "Unknown"}
                       </span>
                     </div>
                   )}

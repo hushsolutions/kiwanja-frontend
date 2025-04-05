@@ -64,7 +64,7 @@ export function StaffAttendanceForm({ staff, onSuccess }: StaffAttendanceFormPro
             latitude: position.coords.latitude,
             longitude: position.coords.longitude,
             accuracy,
-            accuracy_level: accuracyLevel
+            accuracy_level: accuracyLevel as "HIGH" | "MEDIUM" | "LOW" // Ensure accuracy_level is always defined
           });
           setUseCurrentLocation(true);
           setError(null);
@@ -105,9 +105,11 @@ export function StaffAttendanceForm({ staff, onSuccess }: StaffAttendanceFormPro
               location: {
                 latitude: location.latitude,
                 longitude: location.longitude,
-                accuracy: location.accuracy,
-                accuracy_level: location.accuracy_level,
-                timestamp: new Date().toISOString()
+                accuracy: location.accuracy ?? 0, // Ensure accuracy is always a number
+                accuracy_level: location.accuracy_level ?? "LOW", // Ensure accuracy_level is always defined
+                timestamp: new Date().toISOString(),
+                battery_level: 100, // Placeholder, replace with actual battery level if available
+                is_moving: false, // Placeholder, replace with actual moving status if available
               },
             }
           : {})

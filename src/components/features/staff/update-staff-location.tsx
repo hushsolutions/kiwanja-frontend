@@ -43,7 +43,7 @@ export function UpdateStaffLocation({
     latitude: staff.current_location?.latitude || 0,
     longitude: staff.current_location?.longitude || 0,
     accuracy: staff.current_location?.accuracy,
-    accuracy_level: staff.current_location?.accuracy_level,
+    accuracy_level: staff.current_location?.accuracy_level as "HIGH" | "MEDIUM" | "LOW" | undefined,
     battery_level: staff.current_location?.battery_level,
     is_moving: staff.current_location?.is_moving,
   });
@@ -139,11 +139,8 @@ export function UpdateStaffLocation({
           latitude: location.latitude,
           longitude: location.longitude,
           timestamp: new Date().toISOString(),
-          ...((includeDeviceInfo && location.accuracy) 
-            ? { accuracy: location.accuracy } 
-            : {}),
-          ...((includeDeviceInfo && location.accuracy_level) 
-            ? { accuracy_level: location.accuracy_level } 
+          ...(includeDeviceInfo && location.accuracy
+            ? { accuracy: location.accuracy   ?? "LOW"} 
             : {}),
           ...((includeDeviceInfo && location.battery_level) 
             ? { battery_level: location.battery_level } 

@@ -64,8 +64,8 @@ export function StaffDetailsDialog({
     }
   }, [dispatch, staffId, activeTab, open]);
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString();
+  const formatDate = (dateString?: string) => {
+    return dateString ? new Date(dateString).toLocaleString() : "N/A";
   };
 
   if (loading && !staff) {
@@ -221,7 +221,7 @@ export function StaffDetailsDialog({
                     <Clock className="h-5 w-5 text-muted-foreground" />
                     <div>
                       <p className="text-sm text-muted-foreground">Location Updated</p>
-                      <p>{formatDate(staff.current_location.timestamp)}</p>
+                      <p>{formatDate(staff.current_location.last_updated)}</p>
                     </div>
                   </div>
                   

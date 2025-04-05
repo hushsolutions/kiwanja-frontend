@@ -9,9 +9,9 @@ export function filterStaff(staff: Staff[], filters: StaffFilters) {
       const searchLower = filters.search.toLowerCase();
       // We'll need to get the user details from the member.userId
       // For now, just using basic fields
-      if (!member.role.toLowerCase().includes(searchLower)) {
-        return false;
-      }
+      // if (!member.role.toLowerCase().includes(searchLower)) {
+      //   return false;
+      // }
     }
 
     // Status filter
@@ -26,7 +26,7 @@ export function filterStaff(staff: Staff[], filters: StaffFilters) {
     }
 
     // Task filter
-    if (filters.task !== "all" && member.currentTask !== filters.task) {
+    if (filters.task !== "all" && member.current_task !== filters.task) {
       return false;
     }
 

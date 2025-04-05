@@ -2,9 +2,9 @@
 import { Staff } from "@/types/staff";
 
 export const mockStaff: Staff[] = [
-  {
+  /* {
     id: "1",
-    userId: "user1",
+    user_id: "user1",
     projectId: "1",
     role: "Field Surveyor",
     status: "active",
@@ -19,8 +19,8 @@ export const mockStaff: Staff[] = [
   },
   {
     id: "2",
-    userId: "user2",
-    projectId: "1",
+    user_id: "user2",
+    // projectId: "1",
     role: "Equipment Operator",
     status: "active",
     location: {
@@ -34,18 +34,18 @@ export const mockStaff: Staff[] = [
   },
   {
     id: "3",
-    userId: "user3",
-    projectId: "2",
-    role: "Field Engineer",
+    user_id: "user3",
+    // projectId: "2",
+    // role: "Field Engineer",
     status: "inactive",
-    location: undefined,
-    currentTask: undefined,
+    // location: undefined,
+    // currentTask: undefined,
     createdAt: "2024-01-01T08:00:00Z",
     updatedAt: "2024-02-21T17:00:00Z",
   },
   {
     id: "4",
-    userId: "user4",
+    user_id: "user4",
     projectId: "2",
     role: "Quality Inspector",
     status: "active",
@@ -60,7 +60,7 @@ export const mockStaff: Staff[] = [
   },
   {
     id: "5",
-    userId: "user5",
+    user_id: "user5",
     projectId: "3",
     role: "Field Coordinator",
     status: "inactive",
@@ -68,5 +68,5 @@ export const mockStaff: Staff[] = [
     currentTask: undefined,
     createdAt: "2024-01-01T08:00:00Z",
     updatedAt: "2024-02-20T16:30:00Z",
-  },
+  }, */
 ];
