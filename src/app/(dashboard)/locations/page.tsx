@@ -16,43 +16,90 @@ import { GeofenceManager } from "@/components/features/locations/geofence-manage
 import { CreateGeofenceDialog } from "@/components/features/locations/create-geofence-dialog";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { fetchProjects } from "@/redux/thunks/projectThunks";
-import { selectAllProjects, selectProjectsLoading } from "@/redux/selectors/projectSelectors";
+import { 
+  selectAllProjects, 
+  selectProjectsLoading 
+} from "@/redux/selectors/projectSelectors";
+import { 
+  selectCurrentUser
+} from "@/redux/selectors/authSelectors";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { useLocationWebsocket } from "@/lib/hooks/use-location-webhook";
+import { fetchLocationStats } from "@/hooks/fetch-location-stats";
+import { User } from "@/types/auth";
 
 export default function LocationsPage() {
   const dispatch = useAppDispatch();
+  const currentUser = useAppSelector(selectCurrentUser);
   const projects = useAppSelector(selectAllProjects);
   const isLoadingProjects = useAppSelector(selectProjectsLoading);
   
   const [createGeofenceOpen, setCreateGeofenceOpen] = useState(false);
-  const [selectedProject, setSelectedProject] = useState("all");
+  const [selectedProject, setSelectedProject] = useState<string>("all");
   const [selectedView, setSelectedView] = useState<"map" | "list" | "geofences">("map");
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | undefined>();
-  
-  // Get staff count from websocket connection with error handling
-  const { staffLocations, alerts, connected, error, reconnect } = useLocationWebsocket({
-    projectId: selectedProject !== "all" ? selectedProject : undefined,
+  const [locationStats, setLocationStats] = useState<any>({
+    activeStaffCount: 0,
+    totalStaffCount: 0, 
+    activeSitesCount: 0,
+    totalSitesCount: 0,
+    alertsCount: 0
   });
-  
-  // Show websocket connection errors
-  useEffect(() => {
-    if (error) {
-      toast.error("Location service connection issue", {
-        description: error,
-        action: {
-          label: "Retry",
-          onClick: () => reconnect()
-        }
-      });
-    }
-  }, [error, reconnect]);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
 
-  // Fetch projects on component mount
+  // Fetch location stats
   useEffect(() => {
-    dispatch(fetchProjects({}));
-  }, [dispatch]);
+    const loadStats = async () => {
+      setIsLoadingStats(true);
+      try {
+        const stats = await fetchLocationStats();
+        if (stats) {
+          setLocationStats({
+            activeStaffCount: stats.active_staff_count || 0,
+            totalStaffCount: stats.total_staff_count || 0,
+            activeSitesCount: stats.active_sites_count || 0,
+            totalSitesCount: stats.total_sites_count || 0,
+            alertsCount: stats.alerts_count || 0
+          });
+        }
+      } catch (error) {
+        console.error("Failed to fetch location stats:", error);
+      } finally {
+        setIsLoadingStats(false);
+      }
+    };
+    
+    loadStats();
+  }, []);
+
+  // Load projects based on user role
+  useEffect(() => {
+    const projectFilters = userRoleBasedFilters(currentUser);
+    dispatch(fetchProjects(projectFilters));
+  }, [dispatch, currentUser]);
+
+  // Filter projects based on user role
+  const userRoleBasedFilters = (user: User | null) => {
+    if (!user) return {};
+    
+    // Admin sees all projects
+    if (user.role === "admin") {
+      return {};
+    }
+    
+    // Project manager sees only their projects
+    if (user.role === "project_manager") {
+      return { manager_id: user.id };
+    }
+    
+    // Field staff sees only projects they're assigned to
+    return { staff_id: user.id };
+  };
+
+  // Handle project selection change
+  const handleProjectChange = (value: string) => {
+    setSelectedProject(value);
+  };
 
   const handleLocationSelect = (location: { lat: number; lng: number }) => {
     setSelectedLocation(location);
@@ -60,6 +107,14 @@ export default function LocationsPage() {
   };
   
   const handleAddGeofence = () => {
+    // Check if user has permission to create geofences
+    if (currentUser?.role === "field_staff") {
+      toast.error("Permission denied", {
+        description: "You don't have permission to create geofences"
+      });
+      return;
+    }
+    
     if (selectedView !== "map") {
       setSelectedView("map");
       toast.info("Select location on map", {
@@ -69,6 +124,21 @@ export default function LocationsPage() {
       setCreateGeofenceOpen(true);
     }
   };
+
+  // Check if user can create geofences
+  const canCreateGeofence = currentUser?.role === "admin" || currentUser?.role === "project_manager";
+
+  // Show loading state
+  if (isLoadingStats) {
+    return (
+      <div className="flex items-center justify-center h-[60vh]">
+        <div className="text-center space-y-4">
+          <Loader2 className="h-10 w-10 animate-spin mx-auto text-primary" />
+          <p className="text-muted-foreground">Loading location data...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -80,17 +150,19 @@ export default function LocationsPage() {
             Track staff and manage geofences
           </p>
         </div>
-        <Button onClick={handleAddGeofence}>
-          <Plus className="h-4 w-4 mr-2" />
-          Add Geofence
-        </Button>
+        {canCreateGeofence && (
+          <Button onClick={handleAddGeofence}>
+            <Plus className="h-4 w-4 mr-2" />
+            Add Geofence
+          </Button>
+        )}
       </div>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-4">
         <Select 
           value={selectedProject} 
-          onValueChange={setSelectedProject}
+          onValueChange={handleProjectChange}
           disabled={isLoadingProjects}
         >
           <SelectTrigger className="w-[200px]">
@@ -147,23 +219,10 @@ export default function LocationsPage() {
               Staff in Field
             </span>
           </div>
-          <p className="text-2xl font-bold">{staffLocations.length}</p>
-          <div className="flex items-center gap-1">
-            <p className={`text-xs ${connected ? "text-green-500" : error ? "text-red-500" : "text-yellow-500"}`}>
-              {connected ? "Live tracking" : error ? "Connection error" : "Connecting..."}
-            </p>
-            {error && (
-              <button 
-                onClick={() => reconnect()} 
-                className="text-xs text-blue-500 hover:text-blue-700 underline"
-              >
-                Retry
-              </button>
-            )}
-            {!connected && !error && (
-              <Loader2 className="h-3 w-3 animate-spin text-yellow-500" />
-            )}
-          </div>
+          <p className="text-2xl font-bold">{locationStats.activeStaffCount}</p>
+          <p className="text-xs text-muted-foreground">
+            {locationStats.totalStaffCount} total staff
+          </p>
         </Card>
 
         <Card className="bg-card rounded-lg p-4 space-y-1">
@@ -171,25 +230,25 @@ export default function LocationsPage() {
             <MapPin className="h-4 w-4 text-muted-foreground" />
             <span className="text-sm text-muted-foreground">Active Sites</span>
           </div>
-          <p className="text-2xl font-bold">{projects.filter(p => p.status === 'active').length}</p>
+          <p className="text-2xl font-bold">{locationStats.activeSitesCount}</p>
           <p className="text-xs text-muted-foreground">
-            {projects.length} total projects
+            {locationStats.totalSitesCount} total sites
           </p>
         </Card>
 
         <Card className="bg-card rounded-lg p-4 space-y-1">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-green-500" />
-            <span className="text-sm text-muted-foreground">Online Staff</span>
+            <span className="text-sm text-muted-foreground">Online Rate</span>
           </div>
           <p className="text-2xl font-bold">
-            {staffLocations.filter(s => s.status === 'active').length}
+            {locationStats.totalStaffCount > 0
+              ? Math.round((locationStats.activeStaffCount / locationStats.totalStaffCount) * 100)
+              : 0}%
           </p>
-          {staffLocations.length > 0 && (
-            <p className="text-xs text-green-500">
-              {Math.round((staffLocations.filter(s => s.status === 'active').length / staffLocations.length) * 100)}% online rate
-            </p>
-          )}
+          <p className="text-xs text-green-500">
+            {locationStats.activeStaffCount} staff online
+          </p>
         </Card>
 
         <Card className="bg-card rounded-lg p-4 space-y-1">
@@ -197,9 +256,9 @@ export default function LocationsPage() {
             <MapPin className="h-4 w-4 text-yellow-500" />
             <span className="text-sm text-muted-foreground">Alerts</span>
           </div>
-          <p className="text-2xl font-bold">{alerts.length}</p>
+          <p className="text-2xl font-bold">{locationStats.alertsCount}</p>
           <p className="text-xs text-yellow-500">
-            {alerts.length > 0 ? "Active alerts" : "No alerts"}
+            {locationStats.alertsCount > 0 ? "Active alerts" : "No alerts"}
           </p>
         </Card>
       </div>
@@ -210,23 +269,33 @@ export default function LocationsPage() {
           <LocationMap 
             projectId={selectedProject} 
             onLocationSelect={handleLocationSelect}
+            isSelectingLocation={createGeofenceOpen}
+            userRole={currentUser?.role}
+            userId={currentUser?.id}
           />
         ) : selectedView === "list" ? (
-          <StaffLocations projectId={selectedProject} />
+          <StaffLocations 
+            projectId={selectedProject}
+            userRole={currentUser?.role}
+            userId={currentUser?.id}
+          />
         ) : (
           <GeofenceManager 
             projectId={selectedProject} 
             onAddGeofence={handleAddGeofence}
+            userRole={currentUser?.role}
           />
         )}
       </div>
 
       {/* Geofence Dialog */}
-      <CreateGeofenceDialog
-        open={createGeofenceOpen}
-        onOpenChange={setCreateGeofenceOpen}
-        selectedLocation={selectedLocation}
-      />
+      {canCreateGeofence && (
+        <CreateGeofenceDialog
+          open={createGeofenceOpen}
+          onOpenChange={setCreateGeofenceOpen}
+          selectedLocation={selectedLocation}
+        />
+      )}
     </div>
   );
 }

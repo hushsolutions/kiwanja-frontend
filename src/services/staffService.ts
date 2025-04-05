@@ -119,7 +119,8 @@ export const staffService = {
   getNearbyStaff: async (params: NearbyStaffParams): Promise<NearbyStaff[]> => {
     try {
       console.log("fetching nearby staff", params);
-      const response = await api.get("/api/v1/staff/nearby", { params });
+      // Update to match API documentation path
+      const response = await api.get("/api/v1/location/nearby", { params });
       return response.data;
     } catch (error) {
       console.error("Failed to fetch nearby staff:", error);

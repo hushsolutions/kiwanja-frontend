@@ -36,8 +36,17 @@ export const useAuth = () => {
         dispatch(clearError());
         
         await dispatch(loginUser(credentials)).unwrap();
-        console.log("Login successful! Pushing to dashboard");
-        router.push("/dashboard");
+        console.log("Login successful! Redirecting to previous page or dashboard");
+        
+        // Redirect to last visited page if available
+        const lastVisitedPage = localStorage.getItem('lastVisitedPage');
+        if (lastVisitedPage) {
+          router.push(lastVisitedPage);
+          localStorage.removeItem('lastVisitedPage');
+        } else {
+          router.push("/dashboard");
+        }
+        
         return true;
       } catch (error: any) {
         console.error("Login failed:", error);

@@ -18,9 +18,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const isPublicRoute = PUBLIC_ROUTES.some((route: string) => pathname.startsWith(route));
         
         if (!isAuthenticated && !isPublicRoute) {
+          // Save current path for redirect after login
+          if (typeof window !== 'undefined' && pathname !== '/') {
+            localStorage.setItem('lastVisitedPage', pathname);
+          }
           router.push("/login");
         } else if (isAuthenticated && isPublicRoute) {
-          router.push("/dashboard");
+          // Check for saved path to restore
+          const lastPage = localStorage.getItem('lastVisitedPage');
+          if (lastPage && lastPage !== '/login') {
+            router.push(lastPage);
+            localStorage.removeItem('lastVisitedPage');
+          } else {
+            router.push("/dashboard");
+          }
         }
       };
       

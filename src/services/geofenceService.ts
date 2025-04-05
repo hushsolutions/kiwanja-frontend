@@ -28,24 +28,11 @@ export const geofenceService = {
   // Create a new geofence
   createGeofence: async (geofenceData: GeofenceCreateData): Promise<Geofence> => {
     try {
-      // The server expects latitude and longitude as top-level properties 
-      // and is not handling the coordinates object properly
-      const { coordinates, ...restData } = geofenceData;
+      // Send the geofence data directly as specified in the API documentation
+      // without any transformation
+      console.log("Creating geofence with payload:", geofenceData);
       
-      // Create a new payload with flattened coordinates
-      const payload = {
-        ...restData,
-        latitude: coordinates.latitude,
-        longitude: coordinates.longitude,
-        coordinates: {
-          latitude: coordinates.latitude,
-          longitude: coordinates.longitude
-        }
-      };
-      
-      console.log("Creating geofence with payload:", payload);
-      
-      const response = await api.post("/api/v1/location/geofences", payload);
+      const response = await api.post("/api/v1/location/geofences", geofenceData);
       return response.data;
     } catch (error) {
       console.error("Failed to create geofence:", error);
@@ -56,23 +43,10 @@ export const geofenceService = {
   // Update an existing geofence
   updateGeofence: async (geofenceId: string, geofenceData: GeofenceUpdateData): Promise<Geofence> => {
     try {
-      // Extract and flatten coordinates if provided
-      let payload;
+      // Send the update data directly as specified in the API documentation
+      console.log(`Updating geofence ${geofenceId} with payload:`, geofenceData);
       
-      if (geofenceData.coordinates) {
-        const { coordinates, ...restData } = geofenceData;
-        payload = {
-          ...restData,
-          latitude: coordinates.latitude,
-          longitude: coordinates.longitude,
-        };
-      } else {
-        payload = { ...geofenceData };
-      }
-      
-      console.log(`Updating geofence ${geofenceId} with payload:`, payload);
-      
-      const response = await api.put(`/api/v1/location/geofences/${geofenceId}`, payload);
+      const response = await api.put(`/api/v1/location/geofences/${geofenceId}`, geofenceData);
       return response.data;
     } catch (error) {
       console.error(`Failed to update geofence with ID ${geofenceId}:`, error);

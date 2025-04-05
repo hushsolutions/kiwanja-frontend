@@ -5,6 +5,7 @@ import { NearbyStaff, GeofenceAlert } from '@/types/staff';
 
 type LocationFilters = {
   projectId?: string;
+  managerId?: string;
   token?: string;
   latitude?: number;
   longitude?: number;
@@ -13,15 +14,21 @@ type LocationFilters = {
 };
 
 type WebSocketMessage = {
-  type: 'location_update' | 'geofence_alert' | 'initial_locations';
+  type: 'location_update' | 'geofence_alert' | 'initial_locations' | 'staff_status_update';
   staff_id?: string;
   location?: any;
   alert?: GeofenceAlert;
   locations?: NearbyStaff[];
   alerts?: GeofenceAlert[];
   timestamp?: string;
+  status?: 'online' | 'offline';
 };
 
+// This hook handles WebSocket connections for real-time location tracking
+// It automatically respects role-based permissions through the backend:
+// - Admins see all staff locations
+// - Project managers see only staff from their projects
+// - Field staff see only their own location
 export function useLocationWebsocket(filters: LocationFilters = {}) {
   const [connected, setConnected] = useState(false);
   const [staffLocations, setStaffLocations] = useState<NearbyStaff[]>([]);
@@ -78,6 +85,9 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
       if (filtersRef.current.projectId) {
         params.append('project_id', filtersRef.current.projectId);
       }
+      if (filtersRef.current.managerId) {
+        params.append('manager_id', filtersRef.current.managerId);
+      }
       if (filtersRef.current.latitude !== undefined && 
           filtersRef.current.longitude !== undefined) {
         params.append('latitude', filtersRef.current.latitude.toString());
@@ -98,9 +108,16 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
       const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const wsBaseUrl = apiUrl.replace(/^https?:\/\//, '');
       
+      // Build full query string with all parameters
+      if (params.toString()) {
+        params.append('token', token);
+      } else {
+        params.set('token', token);
+      }
       const queryString = params.toString();
-      // Add token to URL 
-      const wsUrl = `${wsProtocol}//${wsBaseUrl}/api/v1/ws/map/viewer?token=${encodeURIComponent(token)}`;
+      
+      // Create WebSocket URL with all necessary parameters
+      const wsUrl = `${wsProtocol}//${wsBaseUrl}/api/v1/ws/map/viewer?${queryString}`;
       
       // Create socket with timeout
       const socket = new WebSocket(wsUrl);
@@ -191,6 +208,27 @@ export function useLocationWebsocket(filters: LocationFilters = {}) {
                   // Limit alerts to 50 to avoid memory issues
                   const newAlerts = [message.alert as GeofenceAlert, ...prevAlerts];
                   return newAlerts.slice(0, 50);
+                });
+              }
+              break;
+              
+            case 'staff_status_update':
+              // Handle staff online/offline status updates
+              if (message.staff_id && message.hasOwnProperty('status')) {
+                setStaffLocations(prevLocations => {
+                  const index = prevLocations.findIndex(loc => loc.staff_id === message.staff_id);
+                  
+                  if (index >= 0) {
+                    const updatedLocations = [...prevLocations];
+                    updatedLocations[index] = {
+                      ...updatedLocations[index],
+                      status: (message as any).status, // 'online' or 'offline'
+                      updated_at: message.timestamp || new Date().toISOString()
+                    };
+                    return updatedLocations;
+                  } else {
+                    return prevLocations;
+                  }
                 });
               }
               break;

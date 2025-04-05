@@ -10,7 +10,7 @@ import {
 } from "react-leaflet";
 import L from "leaflet";
 import { Button } from "@/components/ui/button";
-import { User, Clock, Loader2 } from "lucide-react";
+import { User, Clock, Loader2, AlertCircle } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/redux/hooks";
 import { fetchGeofences } from "@/redux/thunks/geofenceThunks";
 import { selectAllGeofences, selectGeofencesByProject } from "@/redux/selectors/geofenceSelectors";
@@ -25,6 +25,8 @@ interface LocationMapProps {
   projectId?: string;
   onLocationSelect?: (location: { lat: number; lng: number }) => void;
   isSelectingLocation?: boolean;
+  userRole?: string;
+  userId?: string;
 }
 
 function MapClickHandler({
@@ -44,10 +46,13 @@ export function LocationMap({
   projectId,
   onLocationSelect,
   isSelectingLocation,
+  userRole,
+  userId
 }: LocationMapProps) {
   const dispatch = useAppDispatch();
   const [map, setMap] = useState<L.Map | null>(null);
   const [selectedStaff, setSelectedStaff] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   
   // Get geofences from Redux store
   const allGeofences = useAppSelector(selectAllGeofences);
@@ -58,16 +63,29 @@ export function LocationMap({
   );
   
   // Connect to WebSocket for real-time location updates
+  // The backend filters based on user role permissions
   const { staffLocations, connected, error, reconnect } = useLocationWebsocket({
     projectId: projectId !== "all" ? projectId : undefined,
+    managerId: userRole === "project_manager" ? userId : undefined,
   });
 
   // Fetch geofences on component mount and when projectId changes
   useEffect(() => {
-    dispatch(fetchGeofences({ 
-      project_id: projectId !== "all" ? projectId : undefined,
-      active_only: true 
-    }));
+    setLoading(true);
+    const loadData = async () => {
+      try {
+        await dispatch(fetchGeofences({ 
+          project_id: projectId !== "all" ? projectId : undefined,
+          active_only: true 
+        })).unwrap();
+      } catch (err) {
+        console.error("Failed to fetch geofences:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    
+    loadData();
   }, [dispatch, projectId]);
 
   // Show websocket connection errors
@@ -80,11 +98,27 @@ export function LocationMap({
   }, [error]);
 
   useEffect(() => {
-    if (map) {
-      // Center map on default location
-      map.setView([DEFAULT_CENTER[0], DEFAULT_CENTER[1]], 13);
+    if (map && !loading && connected) {
+      if (staffLocations.length > 0) {
+        // If staff locations exist, try to fit bounds to include all staff
+        const bounds = L.latLngBounds(
+          staffLocations
+            .filter(s => s.location)
+            .map(s => [s.location.latitude, s.location.longitude])
+        );
+        
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [100, 100] });
+        } else {
+          // Default center if no valid bounds
+          map.setView([DEFAULT_CENTER[0], DEFAULT_CENTER[1]], 13);
+        }
+      } else {
+        // Center map on default location
+        map.setView([DEFAULT_CENTER[0], DEFAULT_CENTER[1]], 13);
+      }
     }
-  }, [map]);
+  }, [map, staffLocations, loading, connected]);
 
   // Generate a color based on geofence type
   const getGeofenceColor = (type: string) => {
@@ -108,14 +142,26 @@ export function LocationMap({
       return "Invalid date";
     }
   };
+  
+  // Show loading state while everything initializes
+  if (loading && !connected) {
+    return (
+      <div className="flex items-center justify-center h-full">
+        <div className="text-center space-y-2">
+          <Loader2 className="h-10 w-10 animate-spin mx-auto mb-2 text-primary" />
+          <p className="text-muted-foreground">Initializing map...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="relative h-[calc(100vh-12rem)] rounded-lg overflow-hidden border">
+    <div className="relative h-full rounded-lg overflow-hidden border">
       {/* Staff List Sidebar */}
       <div className="absolute top-4 left-4 z-10 w-64 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 rounded-lg border shadow-lg">
         <div className="p-4">
           <h3 className="font-semibold mb-2">Staff in Field</h3>
-          <div className="space-y-2">
+          <div className="space-y-2 max-h-[400px] overflow-y-auto">
             {!connected ? (
               <div className="flex flex-col items-center justify-center p-4 space-y-2">
                 <div className="flex items-center">
@@ -153,9 +199,9 @@ export function LocationMap({
                   }`}
                   onClick={() => {
                     setSelectedStaff(staff.staff_id);
-                    if (staff.location) {
+                    if (staff.location && map) {
                       // Center map on staff location
-                      map?.setView(
+                      map.setView(
                         [staff.location.latitude, staff.location.longitude], 
                         16
                       );
@@ -169,7 +215,7 @@ export function LocationMap({
                     <div>
                       <p className="font-medium text-sm">{staff.name}</p>
                       <p className="text-xs text-muted-foreground">
-                        {"Field Staff"}
+                        Field Staff
                       </p>
                     </div>
                   </div>
@@ -225,12 +271,19 @@ export function LocationMap({
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
+        {/* Location selector click handler */}
+        {onLocationSelect && !isSelectingLocation && (
+          <div className="absolute top-4 right-4 z-10 bg-white p-2 rounded-lg shadow-lg">
+            <p className="text-sm font-medium">Click on map to select location</p>
+          </div>
+        )}
+        
         {onLocationSelect && (
           <MapClickHandler onLocationSelect={onLocationSelect} />
         )}
 
         {/* Geofences */}
-        {projectGeofences.map((geofence) => (
+        {connected && projectGeofences.map((geofence) => (
           <Circle
             key={geofence.id}
             center={[geofence.coordinates.latitude, geofence.coordinates.longitude]}
@@ -264,7 +317,7 @@ export function LocationMap({
         ))}
 
         {/* Staff Markers */}
-        {staffLocations.map((staff) => (
+        {connected && staffLocations.map((staff) => (
           staff.location && (
             <Marker
               key={staff.staff_id}
@@ -280,7 +333,7 @@ export function LocationMap({
                       ${
                         staff.status === "active"
                           ? '<div class="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-green-500 border-2 border-white"></div>'
-                          : ""
+                          : '<div class="absolute -top-1 -right-1 h-3 w-3 rounded-full bg-gray-500 border-2 border-white"></div>'
                       }
                     </div>
                   </div>
@@ -291,15 +344,28 @@ export function LocationMap({
               <Popup>
                 <div className="p-2">
                   <h3 className="font-medium">{staff.name}</h3>
-                  <p className="text-sm text-muted-foreground">{ "Field Staff"}</p>
+                  <p className="text-sm text-muted-foreground">Field Staff</p>
                   <div className="flex items-center gap-2 mt-2">
                     <Clock className="h-4 w-4" />
                     <span className="text-sm">
                       Last update: {formatLastUpdate(staff.updated_at)}
                     </span>
                   </div>
+                  
+                  {staff.status === "active" ? (
+                    <div className="flex items-center gap-2 mt-1 text-green-500 text-sm">
+                      <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                      <span>Online</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2 mt-1 text-gray-500 text-sm">
+                      <div className="w-2 h-2 rounded-full bg-gray-500"></div>
+                      <span>Offline</span>
+                    </div>
+                  )}
+                  
                   <Button className="w-full mt-2" size="sm">
-                    View Profile
+                    View Details
                   </Button>
                 </div>
               </Popup>

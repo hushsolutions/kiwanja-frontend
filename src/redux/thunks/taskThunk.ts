@@ -195,6 +195,9 @@ export const completeTask = createAsyncThunk(
   'tasks/complete',
   async ({ taskId, formData }: { taskId: string, formData: FormData }, { rejectWithValue }) => {
     try {
+        // Ensure FormData is properly formatted as per API documentation
+        // API expects multipart/form-data with fields: comment, contacts (JSON string), photos (files)
+        
         const response = await api.post(`/api/v1/tasks/${taskId}/complete`, formData, {
           headers: {
             'Content-Type': 'multipart/form-data',

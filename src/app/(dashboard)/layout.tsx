@@ -32,13 +32,19 @@ export default function DashboardLayout({
         // Try to get the current user if a token exists
         const authResult = await checkAuth();
         
-        // If authentication failed and we're not already on the login page, redirect
+        // If authentication failed, save current path and redirect to login
         if (!authResult) {
+          if (typeof window !== 'undefined') {
+            const currentPath = window.location.pathname;
+            if (currentPath !== '/login' && currentPath !== '/') {
+              localStorage.setItem('lastVisitedPage', currentPath);
+            }
+          }
           router.push("/login");
         }
       } catch (error) {
         console.error("Auth check failed:", error);
-        // Don't redirect immediately - let the user see the page first
+        router.push("/login");
       } finally {
         setAuthChecking(false);
       }
