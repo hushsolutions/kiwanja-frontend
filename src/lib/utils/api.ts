@@ -5,9 +5,14 @@ import { store } from "@/redux/store";
 import { refreshAuthToken } from "@/redux/thunks/authThunks";
 import { logout } from "@/redux/slices/authSlice";
 
+
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "/api/v1",
 });
+
+console.log("API BACKEND ROUTE -->> ", process.env.NEXT_PUBLIC_API_URL)
+console.log("BASE URL -->> ", api)
+
 
 // Track if we're already refreshing to prevent loops
 let isRefreshing = false;
