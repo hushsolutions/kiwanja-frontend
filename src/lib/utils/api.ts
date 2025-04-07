@@ -11,7 +11,7 @@ const api = axios.create({
 });
 
 console.log("API BACKEND ROUTE -->> ", process.env.NEXT_PUBLIC_API_URL)
-console.log("BASE URL -->> ", api)
+console.log("🚀 Axios baseURL:", api.defaults.baseURL);
 
 
 // Track if we're already refreshing to prevent loops
