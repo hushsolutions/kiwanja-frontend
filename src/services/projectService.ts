@@ -26,6 +26,7 @@ export interface ProjectFiltersParams {
   limit?: number;
 }
 
+
 export const projectService = {
   getProjects: async (filters: ProjectFiltersParams = {}) => {
     try {
