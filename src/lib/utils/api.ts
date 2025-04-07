@@ -7,7 +7,9 @@ import { logout } from "@/redux/slices/authSlice";
 
 
 const api = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || "/api/v1",
+  // baseURL: process.env.NEXT_PUBLIC_API_URL || "/api/v1",
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "https://backend.kiwanja.co.ke",
+
 });
 
 console.log("API BACKEND ROUTE -->> ", process.env.NEXT_PUBLIC_API_URL)
