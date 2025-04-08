@@ -42,6 +42,9 @@ const processQueue = (error: any, token: any) => {
 api.interceptors.request.use((config) => {
   console.log('Final Request URL:', config.baseURL + config.url);
 
+    // Log headers of the incoming request
+    console.log('Request Headers:', config.headers);
+
   // Skip auth header for auth-related requests to prevent loops
   const isAuthRequest = config.url?.includes('/auth/login') || 
                        config.url?.includes('/auth/register');
