@@ -64,6 +64,11 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+
+     // Log the error response for better debugging
+     console.error('Axios Error:', error.response);
+     console.error('Error Message:', error.message);
+     console.error('Error Config:', error.config);
     
     // Prevent refresh attempts if: 
     // 1. Not a 401 error
