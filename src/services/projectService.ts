@@ -30,7 +30,7 @@ export interface ProjectFiltersParams {
 export const projectService = {
   getProjects: async (filters: ProjectFiltersParams = {}) => {
     try {
-      const response = await api.get("/api/v1/projects", { params: filters });
+      const response = await api.get("https://backend.kiwanja.co.ke/api/v1/projects", { params: filters });
       // console.log(response.data);
       return response.data;
     } catch (error) {

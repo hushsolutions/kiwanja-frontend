@@ -53,6 +53,14 @@ api.interceptors.request.use((config) => {
     const token = localStorage.getItem("token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
+      config.headers['Content-Type'] = 'application/json';
+      config.headers['Accept'] = 'application/json';
+      config.headers['Access-Control-Allow-Origin'] = '*';
+      config.headers['Access-Control-Allow-Credentials'] = 'true';
+      config.headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
+      config.headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
+      config.headers['X-Requested-With'] = 'XMLHttpRequest';
+      config.headers['Cache-Control'] = 'no-cache';
     }
   }
   
